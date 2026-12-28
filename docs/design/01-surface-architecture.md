@@ -168,11 +168,11 @@ Focus is a deliberate choice to keep the toolbar out of the way. Automatic hidin
 | Visible | Open a file or restore the toolbar | The row stays in place during scrolling unless **More actions → Hide toolbar on scroll** is on. |
 | Manual Focus | Choose **Hide toolbar** or, in a narrow panel, **More actions → Hide toolbar now** | Scrolling leaves the toolbar hidden. Hover highlights only the pull tab. Focus takes priority even when automatic hiding is on. |
 | Hidden by scrolling | With automatic hiding on, scroll the manuscript down 56 px | Scroll up 24 px or return to the start to restore the row. Hover at the top for temporary access. |
-| Temporarily visible | After scrolling hides the row, hover anywhere along the editor’s top 14 px for 100 ms | Slide the toolbar over the text without moving the page or caret. Keep it open across the row and its menus. Retract 180 ms after the pointer leaves both. Returning cancels dismissal. Turning off automatic hiding pins the row. |
+| Temporarily visible | After scrolling hides the row, hover along the editor’s top 14 px for 100 ms, outside the pull tab | Slide the toolbar over the text without moving the page or caret. Keep it open across the row and its menus. Retract 180 ms after the pointer leaves both. Returning cancels dismissal. Turning off automatic hiding pins the row. |
 
 **Restore from either hidden state.** A curved **Show toolbar** pull tab hangs from the top center of the editor. It occupies no row. The 96 × 18 px tab has a downward chevron and a touch target 24 px high. Over scrolled text it shrinks to a grip that expands on hover or keyboard focus.
 
-Click, tap or activate the pull tab with the keyboard to restore the row. `Esc` also restores it. If a menu, selection controls or the outline drawer is open, the first press dismisses that control. Restoring leaves the scroll preference unchanged.
+The pull tab stays above the outline drawer. Pointer and keyboard focus on it suppress temporary reveal so another command cannot replace the tab under the pointer. Click, tap or activate the pull tab with the keyboard to restore the row. `Esc` also restores it. If a menu, selection controls or the outline drawer is open, the first press dismisses that control. Restoring leaves the scroll preference unchanged.
 
 **Protect the editing position.** Count only deliberate vertical scrolling of the manuscript. Ignore movement from nested regions, typing or navigation to a passage. Suspend automatic hiding during selection, dragging, input composition, review and interaction with toolbar controls or dialogs. Keep keyboard focus visible and respect reduced motion. Toolbar changes preserve the reading position, selection, unsaved text, revision and undo history.
 

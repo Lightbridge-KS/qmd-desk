@@ -42,6 +42,7 @@ test("built editor preserves values, stages only the selected occurrence, and is
 	assert.equal(await editor.getByText(sentence, { exact: true }).count(), 1);
 	const text = await editor.innerText();
 	assert(text.indexOf(sentence) < text.indexOf(revised));
+	await click("More actions");
 	await click("Undo");
 	assert.equal(await editor.getByText(sentence, { exact: true }).count(), 2);
 	assert.equal((await tool("qmd_propose", args)).error, "STALE_REVISION");
@@ -93,7 +94,7 @@ test("display switches, Unicode, draft insertion and conditional save", async (t
 	await frame.locator("#status").getByText("Saved", { exact: true }).waitFor();
 	assert.equal(state.disk, `${input} assent`);
 	assert.equal(state.writes[0].ifMatch, "v1");
-	await click("More options");
+	await click("More actions");
 	await click("Export draft");
 	await frame
 		.getByText("Draft exported. The original file is unchanged.")
@@ -157,7 +158,7 @@ test("no ETag is read only and no live tools use an excerpt fallback", async (t)
 	});
 	assert.equal(await editor.getAttribute("contenteditable"), "false");
 	assert(!(await button("Save").isEnabled()));
-	await click("More options");
+	await click("More actions");
 	await click("Connection details");
 	assert(
 		(await frame.getByRole("dialog").innerText()).includes(
@@ -200,7 +201,7 @@ test("narrow panel, size limit and cancelled export", async (t) => {
 	await click("Save");
 	await frame.getByText(/declined this file size/).waitFor();
 	assert(await button("Save").isEnabled());
-	await click("More options");
+	await click("More actions");
 	await click("Export draft");
 	await frame.getByText("Download cancelled.").waitFor();
 	assert.equal(state.disk, source);
@@ -208,7 +209,7 @@ test("narrow panel, size limit and cancelled export", async (t) => {
 	assert(!(await frame.getByRole("dialog").isVisible()));
 	await page.setViewportSize({ width: 320, height: 730 });
 	await frame.getByText("Save or export before closing").waitFor();
-	await click("More options");
+	await click("More actions");
 	await click("Copy draft");
 	assert(
 		(
@@ -374,6 +375,10 @@ test("Cancel wins over a completed inspection still in transit", {
 		await click(action);
 		await click("Trust and continue");
 		await poll.promise;
+		await click("Hide toolbar");
+		await frame
+			.getByRole("button", { name: "Show toolbar", exact: true })
+			.waitFor();
 		await click("Cancel");
 		release.resolve();
 		await frame.getByText("Stopped", { exact: true }).waitFor();
@@ -396,8 +401,10 @@ test("a blank line between CR and LF survives undo, redo, Save and remount", asy
 	await editor.getByText("C", { exact: true }).click();
 	await page.keyboard.press("End");
 	await page.keyboard.press("Backspace");
+	await click("More actions");
 	await click("Undo");
 	assert(await button("Save").isDisabled());
+	await click("More actions");
 	await click("Redo");
 	await click("Save");
 	await frame.locator("#status").getByText("Saved", { exact: true }).waitFor();
@@ -425,6 +432,7 @@ test("an undo during a rejected Save keeps Redo and the competing disk version",
 	await page.keyboard.insertText(" local");
 	await click("Save");
 	await pending.promise;
+	await click("More actions");
 	await click("Undo");
 	state.disk = source.replace("here.", "here. other");
 	state.etag = "v2";
@@ -437,6 +445,7 @@ test("an undo during a rejected Save keeps Redo and the competing disk version",
 		source,
 	]);
 	await click("Close dialog");
+	await click("More actions");
 	await click("Redo");
 	await editor.getByText(/here\. local/).waitFor();
 	assert(await button("Save").isDisabled());
@@ -454,13 +463,16 @@ test("joining lines, switching modes, undo and redo preserve each original separ
 	await page.keyboard.press("Backspace");
 	await click("Visual");
 	await editor.getByText("aคำ", { exact: true }).waitFor();
+	await click("More actions");
 	await click("Undo");
 	assert(!(await button("Save").isEnabled()));
+	await click("More actions");
 	await click("Redo");
 	await click("Source");
 	await click("Save");
 	await frame.locator("#status").getByText("Saved", { exact: true }).waitFor();
 	assert.equal(state.disk, "\uFEFFaคำ\rC\n🧪");
+	await click("More actions");
 	await click("Undo");
 	await click("Save");
 	await frame.locator("#status").getByText("Saved", { exact: true }).waitFor();

@@ -76,6 +76,7 @@ test("format menu, verified output and teardown with a connected preview browser
 	await click("Cancel");
 	assert.deepEqual(state.writes, []);
 	assert(await button("Stop").isEnabled());
+	await click("More actions");
 	await click("Undo");
 	await click("Refresh preview");
 	await frame.getByText("Web preview is running").waitFor();

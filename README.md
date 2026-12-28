@@ -1,5 +1,5 @@
 ---
-summary: "Build, try and remove the local QMD Desk tracer for Codex Desktop."
+summary: "Build, try and remove the local QMD Desk editor for Codex Desktop."
 read_when:
   - "Installing QMD Desk or checking the current feature boundary."
 ---
@@ -8,7 +8,7 @@ read_when:
 
 Edit a local Quarto article in the file panel beside a Codex conversation. Select one passage to review with Codex. Run Quarto only from an explicit action in the editor.
 
-**Experimental M0 build for macOS.** Start with a copy of a synthetic article. Save or export important edits. Desktop can close the tab without a warning. The [progress tracker](docs/progress/overview-qmd-desk.md) separates native Desktop results from automated tests.
+**Experimental local build for macOS.** Start with a copy of a synthetic article. Save or export important edits. Desktop can close the tab without a warning. The [progress tracker](docs/progress/overview-qmd-desk.md) separates native Desktop results from automated tests.
 
 ## Build and install
 
@@ -36,8 +36,10 @@ For a local update, save drafts and stop previews first. Rebuild, repeat `codex 
 ## Try the editor
 
 - **Source** highlights Markdown, YAML and R or Python chunks. **Visual** styles the same editable text and keeps the Markdown delimiters visible. Rich tables, typeset math and protected hidden syntax are future work.
+- **Focus** hides the single toolbar. Restore it with the curved tab at the top or Esc. Enable **More actions → Hide toolbar on scroll** to see the controls when hovering at the top and restore them by scrolling up. The footer shows the save, sharing and recovery state.
+- **More actions** also holds Undo, Redo and Document settings. The settings action returns to the original YAML in Source. Fold the front matter, headings or a fenced chunk with its gutter control.
 - **Ask Codex** shares a selected line of prose, up to 1,200 UTF-16 units. Select **Share selection** and ask in chat, or prepare a draft to review before sending. Shared text can leave the device. Keep **Allow value changes** off for wording edits. Check every suggestion before accepting. The token check covers a limited vocabulary and cannot verify scientific meaning.
-- **Save** uses Desktop's file version. Without write access or a version the editor opens read-only. For a conflict, compare the draft and disk versions. Export the draft before discarding work. If a download fails, **More options → Copy draft** keeps the current text available. Manual copying may change line endings.
+- **Save** uses Desktop's file version. Without write access or a version the editor opens read-only. For a conflict, compare the draft and disk versions. Export the draft before discarding work. If a download fails, **More actions → Copy draft** keeps the current text available. Manual copying may change line endings.
 - **Render ▾** inspects supported HTML, Word and PDF targets. **Web Preview** starts a local HTML preview. Choose **Open preview** to view it or **Show URL** to copy the address into a browser. Use **Refresh** to rebuild and **Stop** to release it. Quarto can run local scripts, filters and executable chunks. Trust only familiar projects. A preview can serve local content to other processes on the same computer.
 
 The agent can read the shared selection, reveal it and propose a replacement. Acceptance, saving and execution remain in the panel. No collaboration service or separate editor server is required.

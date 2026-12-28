@@ -19,6 +19,7 @@ import {
 	text,
 } from "./controls.ts";
 import { type DesktopAdapter, digest } from "./desktop.ts";
+import type { Toolbar } from "./toolbar.ts";
 
 const messages: Record<Failure, string> = {
 	NO_BINDING:
@@ -57,7 +58,13 @@ export class OutputControls {
 	private permit?: string;
 	private last?: Target;
 	private result?: { state: State; revision: number };
-	constructor(session: DocumentSession, host: DesktopAdapter) {
+	private readonly toolbar: Toolbar;
+	constructor(
+		session: DocumentSession,
+		host: DesktopAdapter,
+		toolbar: Toolbar,
+	) {
+		this.toolbar = toolbar;
 		this.session = session;
 		this.host = host;
 		handle(button("targets"), () => this.request("menu"));
@@ -102,6 +109,9 @@ export class OutputControls {
 			button(id).disabled =
 				session.closed || session.blocked || this.preparing || !!active;
 		text("format", this.last?.key ?? "");
+		button("render").title = this.last
+			? `Render · ${this.last.key}`
+			: "Render the first supported format after inspection";
 		const refresh = result?.state.phase === "ready";
 		text("previewLabel", refresh ? "Refresh" : "Web Preview");
 		button("preview").ariaLabel = refresh ? "Refresh preview" : "Web Preview";
@@ -197,6 +207,7 @@ export class OutputControls {
 			);
 			return;
 		}
+		const uninterrupted = this.toolbar.trackInteraction();
 		this.preparing = true;
 		this.update();
 		const revision = this.session.revision;
@@ -227,6 +238,13 @@ export class OutputControls {
 				return;
 			}
 			if (this.stale(revision)) return;
+			if (
+				(this.permit !== scope.permit || action === "menu") &&
+				!uninterrupted()
+			) {
+				note("Focus changed. Request the output action again when ready.");
+				return;
+			}
 			if (this.permit !== scope.permit) {
 				confirmAction(
 					"Trust this project?",
@@ -268,6 +286,7 @@ export class OutputControls {
 		this.preparing = true;
 		this.result = undefined;
 		this.update();
+		const uninterrupted = this.toolbar.trackInteraction();
 		const kind =
 			action === "menu" || (action === "render" && !key && !this.last)
 				? "inspect"
@@ -313,7 +332,12 @@ export class OutputControls {
 					await this.run("render", revision, choices[0].key);
 					return;
 				}
-				show(
+				if (!uninterrupted()) {
+					note("Focus changed. Choose Render formats again when ready.");
+					return;
+				}
+				this.toolbar.menu(
+					"targets",
 					"Render format",
 					make("p", "Choose the exact Quarto target for this run."),
 					...choices.map((t) =>

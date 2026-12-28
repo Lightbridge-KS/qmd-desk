@@ -13,9 +13,14 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { pythonLanguage } from "@codemirror/lang-python";
 import { yamlFrontmatter } from "@codemirror/lang-yaml";
 import {
+	foldGutter,
+	foldKeymap,
+	foldService,
 	HighlightStyle,
 	StreamLanguage,
 	syntaxHighlighting,
+	syntaxTree,
+	unfoldAll,
 } from "@codemirror/language";
 import { r } from "@codemirror/legacy-modes/mode/r";
 import {
@@ -81,6 +86,17 @@ const colors = HighlightStyle.define([
 	{ tag: t.emphasis, fontStyle: "italic" },
 	{ tag: t.monospace, class: "mono" },
 ]);
+
+// Markdown supplies the fence and heading folds. The outer front matter
+// boundary needs its own range so it can be collapsed as one unit.
+const frontMatter = foldService.of((state, from, to) => {
+	if (from !== 0) return null;
+	const node = syntaxTree(state).topNode.firstChild;
+	if (node?.name !== "Frontmatter" || node.lastChild?.name !== "DashLine")
+		return null;
+	const end = state.doc.lineAt(node.lastChild.from).to;
+	return end > to ? { from: to, to: end } : null;
+});
 
 const restore = StateEffect.define<Layout>();
 function separators(initial: Layout) {
@@ -201,7 +217,6 @@ export class CodeMirrorBuffer implements SourceBuffer {
 		if (this.composing() || this.visual === visual) return;
 		const anchor = this.view.scrollSnapshot();
 		this.visual = visual;
-		this.view.dom.classList.toggle("visual", visual);
 		this.view.dispatch({
 			effects: [this.display.reconfigure(this.gutter()), anchor],
 		});
@@ -229,6 +244,7 @@ export class CodeMirrorBuffer implements SourceBuffer {
 		requestAnimationFrame(() => dom.classList.add("reveal"));
 	}
 	go(line: number): void {
+		if (!this.visual) unfoldAll(this.view);
 		const pos = this.view.state.doc.line(line).from;
 		this.view.dispatch({
 			selection: { anchor: pos },
@@ -260,6 +276,14 @@ export class CodeMirrorBuffer implements SourceBuffer {
 		];
 	}
 	private gutter() {
-		return this.visual ? [] : [lineNumbers(), highlightActiveLineGutter()];
+		return this.visual
+			? [EditorView.editorAttributes.of({ class: "visual" })]
+			: [
+					lineNumbers(),
+					highlightActiveLineGutter(),
+					frontMatter,
+					foldGutter(),
+					keymap.of(foldKeymap),
+				];
 	}
 }

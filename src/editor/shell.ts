@@ -20,6 +20,7 @@ import {
 import type { DesktopAdapter } from "./desktop.ts";
 import { OutputControls } from "./output.ts";
 import type { DraftRecovery } from "./recovery.ts";
+import { Toolbar } from "./toolbar.ts";
 import { registerTools } from "./tools.ts";
 
 declare const QMD_VERSION: string;
@@ -41,6 +42,7 @@ export class Shell {
 	readonly session: DocumentSession;
 	private readonly host: DesktopAdapter;
 	private readonly buffer: CodeMirrorBuffer;
+	private readonly toolbar: Toolbar;
 	private readonly output: OutputControls;
 	private readonly recovery: DraftRecovery;
 	private readonly unregister?: () => void;
@@ -65,17 +67,18 @@ export class Shell {
 			() => this.update(),
 			recovery.initial,
 		);
-		this.output = new OutputControls(this.session, host);
+		this.toolbar = new Toolbar(buffer);
+		this.output = new OutputControls(this.session, host, this.toolbar);
 		this.unregister = registerTools(this.session, () => this.update());
 		text("name", host.file?.name ?? "Quarto");
 		handle(button("save"), () => this.save());
 		handle(button("source"), () => this.mode(false));
 		handle(button("visual"), () => this.mode(true));
-		handle(button("undo"), () => buffer.history(false));
-		handle(button("redo"), () => buffer.history(true));
+		handle(button("shared"), () => this.ask());
+		handle(button("section"), () => this.toolbar.toggleOutline());
 		handle(button("more"), () => this.menu());
 		handle(button("ask"), () => this.ask());
-		handle(button("outline"), () => this.outline());
+		handle(button("outline"), () => this.toolbar.toggleOutline());
 		handle(button("recover"), () => this.export());
 		handle(button("retry"), () => this.session.checkDisk());
 		handle(button("compare"), () => this.compare());
@@ -122,11 +125,9 @@ export class Shell {
 		);
 		el("status").dataset.dirty = String(dirty);
 		this.recovery.update(s.base.source, source);
-		text("shared", s.review.grant ? "Selection shared" : "");
+		el("shared").hidden = !s.review.grant;
 		el("dot").hidden = !dirty;
 		button("save").disabled = !s.editable || !dirty || s.blocked || s.saving;
-		button("undo").disabled = !s.editable || !b.depth(false);
-		button("redo").disabled = !s.editable || !b.depth(true);
 		text("position", b.position());
 		el("conflict").hidden = !s.blocked;
 		button("compare").hidden = s.unavailable || !s.external;
@@ -137,7 +138,7 @@ export class Shell {
 				: "The file changed outside this tab.",
 		);
 		button("ask").disabled = s.blocked;
-		text("askText", s.review.grant ? "Sharing options" : "Ask Codex");
+		this.toolbar.update();
 		const proposal = s.review.proposal;
 		const line = b.view.state.doc.lineAt(
 			b.view.state.selection.main.head,
@@ -167,6 +168,7 @@ export class Shell {
 	async dispose(): Promise<void> {
 		if (this.session.closed) return;
 		this.session.close();
+		this.toolbar.dispose();
 		this.unregister?.();
 		await Promise.all([this.output.stop(), this.recovery.flush()]);
 		this.buffer.view.destroy();
@@ -186,15 +188,11 @@ export class Shell {
 			note(saves.BUSY);
 			return;
 		}
+		this.toolbar.reset();
 		this.buffer.toggle(visual);
 		button("visual").setAttribute("aria-pressed", String(visual));
 		button("source").setAttribute("aria-pressed", String(!visual));
 		this.buffer.view.focus();
-	}
-	private outline(): void {
-		const nav = el("nav");
-		nav.hidden = !nav.hidden;
-		button("outline").setAttribute("aria-expanded", String(!nav.hidden));
 	}
 	private index(): void {
 		const doc = this.buffer.view.state.doc;
@@ -218,8 +216,9 @@ export class Shell {
 			const item = make("button", title);
 			item.style.paddingLeft = `${Math.max(8, depth * 12 - 12)}px`;
 			handle(item, () => {
+				this.toolbar.reset();
 				this.buffer.go(line);
-				if (innerWidth < 556) this.outline();
+				if (innerWidth < 556) this.toolbar.toggleOutline();
 			});
 			return item;
 		});
@@ -371,8 +370,28 @@ export class Shell {
 		);
 	}
 	private menu(): void {
-		show(
-			"QMD Desk",
+		const history = (label: string, forward: boolean) => {
+			const item = choice(label, () => this.buffer.history(forward));
+			item.disabled = !this.session.editable || !this.buffer.depth(forward);
+			return item;
+		};
+		const ask = choice(
+			this.session.review.grant ? "Sharing options" : "Ask Codex",
+			() => this.ask(),
+		);
+		ask.disabled = this.session.blocked;
+		this.toolbar.more(
+			choice("Document settings", () => {
+				if (this.buffer.composing()) return note(saves.BUSY);
+				this.mode(false);
+				this.buffer.go(1);
+				if (!/^---\s*$/.test(this.buffer.view.state.doc.line(1).text))
+					note("No YAML front matter. Add a header at the start in Source.");
+			}),
+			history("Undo", false),
+			history("Redo", true),
+			ask,
+			make("hr"),
 			choice("Export draft", () => this.export()),
 			choice("Copy draft", () => this.copyDraft(this.buffer.source())),
 			choice("Check for external changes", () => this.session.checkDisk()),

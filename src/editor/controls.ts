@@ -1,28 +1,25 @@
 import {
 	ChevronDown,
+	ChevronUp,
 	createElement,
 	Ellipsis,
-	FileText,
 	Globe,
 	MessageSquarePlus,
 	PanelLeft,
 	Play,
-	Redo2,
 	Save,
-	Undo2,
 	X,
 } from "lucide";
 
 const icons = {
-	file: FileText,
+	up: ChevronUp,
 	save: Save,
 	play: Play,
 	down: ChevronDown,
 	world: Globe,
 	more: Ellipsis,
 	outline: PanelLeft,
-	undo: Undo2,
-	redo: Redo2,
+
 	chat: MessageSquarePlus,
 	x: X,
 };

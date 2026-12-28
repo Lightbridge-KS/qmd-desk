@@ -148,7 +148,7 @@ test("an unavailable recovery copy never claims to protect the draft", async (t)
 	await page.keyboard.press("End");
 	await page.keyboard.insertText(" unsaved");
 	await frame.getByText("Save or export before closing").waitFor();
-	await click("More options");
+	await click("More actions");
 	await click("Copy draft");
 	assert.equal(
 		await frame.getByRole("textbox", { name: "Copy draft" }).inputValue(),
@@ -194,6 +194,7 @@ test("a lost cleanup reply warns until a later edit checks the stored version", 
 	await click("Save");
 	await frame.getByText("Recovery cleanup unconfirmed").waitFor();
 	assert.equal(state.disk, source.replace("here.", "here. saved"));
+	await click("More actions");
 	await click("Undo");
 	await frame.getByText(/In memory · Save/).waitFor();
 	assert.deepEqual(state.recovery.slice(-3), ["clear", "check", "write"]);

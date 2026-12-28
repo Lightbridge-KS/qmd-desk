@@ -97,6 +97,7 @@ export class DraftRecovery {
 						? "Save or export before closing"
 						: "In memory · Save before leaving chat",
 		);
+		hint.title = hint.textContent ?? "";
 	}
 	private async sync(): Promise<void> {
 		let draft: RecoveryCopy | null;

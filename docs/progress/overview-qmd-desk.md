@@ -11,23 +11,21 @@ read_when:
 
 ## Now
 
-**29 December 2026 · M0 passed on macOS.** The installed file tab passed selection review, conditional Save, Render, managed preview and [recovery after a silent close](#recovery-retest). Recovery requires the same conversation and a running plugin process. The project is local on `main` with no remote or publication.
-
-**Compact layout and Focus mode approved.** The [prototype checks](#m1-compact-layout-and-focus-mode) cover a browser demo. The [packaged editor source](../../src/editor/index.html) still has two toolbar rows.
+**29 December 2026 · M1 implemented.** M0 passed the [Desktop trial](#m0-installed-file-tab). The local build uses one source buffer and a temporary recovery copy within the running conversation process.
 
 ## Next
 
-Start M1 with the [shared toolbar and Focus mode](#m1-compact-layout-and-focus-mode). Preserve the recovered edit, status and selection while switching layouts. Full Visual editing remains in M4.
+Add scoped agent review, reference navigation and job context in M2. Record automated and installed results separately.
 
 ## Milestones
 
 - [x] **Design baseline** · Surface, blueprint, approved behavior, local MIT license and repository exclusions.
-- [x] **M0 · Prove the installed file tab** — Passed on 29 December 2026 in the initial local implementation. [Acceptance evidence](#m0-installed-file-tab).
-- [ ] **M1 · Source editing** — Deliver the [compact layout and Focus mode](#m1-compact-layout-and-focus-mode) in both views. Highlight Markdown, YAML, R and Python. Preserve bytes, typed edits and recovery through reloads and conflicts without requiring Quarto.
+- [x] **M0 · Prove the installed file tab** — `648e80c` on 29 December 2026. [Acceptance evidence](#m0-installed-file-tab).
+- [x] **M1 · Source editing** — [Compact layout and Focus mode](#m1-compact-layout-and-focus-mode), syntax highlighting, folding, conflict handling and draft recovery. Installed layout check pending.
 - [ ] **M2 · Agent review** — Deliver the three scoped tools, reference navigation, value permissions, retry handling and one-step undo in Desktop.
 - [ ] **M3 · Render and preview** — Resolve custom targets, verify HTML, Word and PDF, show actionable diagnostics and prove cancellation and process cleanup.
 - [ ] **M4 · Visual editing** — Add **Aa** and [selection formatting](../design/01-surface-architecture.md#compact-layout). Edit prose and simple cells in place. Preserve hidden syntax, Thai composition, equations and unsupported blocks across modes.
-- [ ] **M5 · Public distribution readiness** — Verify a clean build and install, accessible narrow and wide layouts, public documentation, third-party notices and publication approval.
+- [ ] **M5 · Public distribution readiness** — Verify a clean build and install, accessible narrow and wide layouts, public documentation, third-party notices and publication to the public MIT repository.
 
 ## M0 installed file tab
 
@@ -112,10 +110,15 @@ After isolated installation tests, a temporary signed-in installation was author
 ## M1 compact layout and Focus mode
 
 - [x] Adopt the [single-row layout](../design/01-surface-architecture.md#compact-layout) and [Focus and scroll behavior](../design/01-surface-architecture.md#focus-mode-and-scroll-behavior) as the design baseline on 28 December 2026.
-- [ ] Replace the two header rows in the packaged editor. Keep the primary actions on one row, move secondary actions into **More actions** and offer **Ask Codex** at the selection. Keep save and sharing status visible.
-- [ ] Implement manual Focus, the centered pull tab and optional scroll hiding in both views. Verify hover and menu dismissal, keyboard and touch restoration, reduced motion and narrow panels.
-- [ ] Add packaged editor tests with an unsaved edit. Check the reading position, selection, revision and undo across toolbar changes. Verify that conflicts, suggestions and running jobs remain actionable.
+- [x] Verify syntax highlighting in Markdown, YAML, R and Python. Add source folding and navigation to the original document settings.
+- [x] Replace the two header rows in the packaged editor. Keep the primary actions on one row, move secondary actions into **More actions** and offer **Ask Codex** at the selection. Keep save and sharing status visible.
+- [x] Implement manual Focus, the centered pull tab and optional scroll hiding in both views. Verify hover and menu dismissal, keyboard and touch restoration, reduced motion and narrow panels.
+- [x] Add packaged editor tests with an unsaved edit. Check the reading position, selection, revision and undo across toolbar changes. Verify that conflicts, suggestions and running jobs remain actionable.
 - [ ] Repeat in an installed Desktop tab at sidebar and full width. Check the top edge, keyboard routing and overlap with host controls.
+
+**Packaged editor · 29 December 2026.** Chromium checked both views at 26 widths from 300 to 1,600 CSS px. At 1,163 × 636 the editing area was 566 px high with the toolbar and 610 px in Focus. The 26 px footer stayed visible. The checks covered an unsaved shared passage, keyboard selection actions, touch, reduced motion, an automatic reveal across both menus and manual restoration. The editor kept the same scroll position during temporary reveal. The Source fixture retained its UTF-8 BOM and CRLFs through folding, mode changes and export. All 22 core and package tests and 29 editor tests passed. Both CLI installations verified the same bundle. An isolated run against the bundled app server restored all 302 characters.
+
+**Safety adjustment after review.** The pull tab’s width is exempt from the 14 px hover strip. At 336 px wide a temporary reveal could put **Save** under a pointer aimed at the tab. The tab stays above a narrow drawer and retains keyboard focus. A delayed inspection must leave an intervening task active. Format results take focus on the group so Enter cannot run a target until the author selects it.
 
 **Prototype evidence · 28 December 2026.** Chromium 161 kept one row in Source and Visual at 49 widths from 300 to 1600 CSS px. At 1163 × 636, the Visual editing area measured 566 px high with the toolbar pinned and 610 px in Focus. Both retained the 26 px footer. Hovering across a menu and moving away preserved the caret, text position and unsaved edit. Keyboard, emulated touch, light and dark themes and reduced motion also passed. The trial used an in-memory manuscript without a Desktop file binding.
 
@@ -139,7 +142,11 @@ These observations informed the design on 28 December 2026. The final column rec
 - The author controls passage sharing, value changes, acceptance and execution. Follow [D3 through D5](../structure/01-codebase-blueprint.md#d3-passage-permission).
 - Installation is local. The intended distribution is a personal public repository under MIT. Follow [D6](../structure/01-codebase-blueprint.md#d6-installable-package).
 
+## Scope changes and remaining Desktop checks
+
+- **29 December 2026** · Continue through M5 and publish the MIT source to the personal GitHub account. Check the complete history, local exclusions, notices and clean install before the first push. Publication covers source only.
+- **Verification boundary** · Automated browser, isolated install and real Quarto checks can proceed without a signed-in profile. Leave installed Desktop checks that require a person open. M0 covers the earlier native builds.
+
 ## Deferred
 
-- Public GitHub creation requires a later publishing decision. Before the first push, inspect the candidate file list and history, exclude local examples and scratch work, and check bundled license obligations.
 - Directory submission, a permanent global sidebar app, collaboration, kernels, publishing manuscripts and project-wide rendering are outside this milestone sequence.

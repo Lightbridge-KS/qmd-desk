@@ -99,7 +99,8 @@ Paths start at the project root. Each row gives the first file to edit for a cha
 | `src/protocol/jobs.ts` | Validated job requests, outcomes, format choices, diagnostics and failure codes shared across runtimes |
 | `src/protocol/recovery.ts` | Recovery request and reply shapes, including text limits |
 | `src/editor/main.ts` | Mount a file tab, connect the adapters and dispose them together |
-| `src/editor/shell.ts`, `controls.ts`, `index.html`, `style.css` | Toolbar, menus, outline, review, conflict controls and keyboard focus |
+| `src/editor/shell.ts`, `controls.ts`, `index.html`, `style.css` | Document controls, review, status, conflict handling and dialogs |
+| `src/editor/toolbar.ts` | Compact toolbar, Focus, deliberate scrolling, keyboard navigation, menus, outline and selection controls |
 | `src/editor/output.ts` | Save-before-output ordering, trust, format menu, status polling, stale results and Stop |
 | `src/editor/recovery.ts` | Recovery choice on mount, ordered updates, acknowledgement and fallback in the footer |
 | `src/editor/buffer.ts` | CodeMirror text, syntax highlighting, selection, composition, transaction guards and undo |

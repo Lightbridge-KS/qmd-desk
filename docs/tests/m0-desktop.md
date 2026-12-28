@@ -45,7 +45,7 @@ printf '%s\n' "$study" "$tree_file"
 ```
 
 3. Start a **new** local conversation in this project. Open `counter.qmd` from a file link in chat and the second article from the project tree. Choose **Allow once** if prompted. Record each route separately and keep both tabs open. Confirm each file name inside QMD Desk. If Desktop reports an unknown MCP server in an old conversation, compare with a new conversation before changing the plugin.
-4. Open **More options → Connection details**. Record access, ETag presence, subscription, notification count, live tools, drafts and download support. A capability flag alone does not prove an operation. Expect **Saved**, no conflict bar and no counter file.
+4. Open **More actions → Connection details**. Record access, ETag presence, subscription, notification count, live tools, drafts and download support. A capability flag alone does not prove an operation. Expect **Saved**, no conflict bar and no counter file.
 
 ```sh
 cmp "$study/counter.qmd" tests/fixtures/counter.qmd
@@ -82,7 +82,7 @@ test ! -e "$study/counter.txt"
 - Choose **Render**. Verify the trust prompt names the correct test file and directory. If the binding is missing, no process should start. Never substitute a path in chat.
 - Confirm trust for this synthetic article only. Expect HTML output and one line in `counter.txt`. Choose **Web Preview**. Confirm one more line. Open the preview in a separate browser, reload it and check that the count remains two. Check **Stop** and confirm the listener and input lock are gone.
 - Start another preview and close the editor tab with its **×** while a browser still displays the page. Leave **Stop** alone. Check for remaining processes, listener and lock. Keep the browser connected to distinguish close cleanup from Quarto’s idle timeout. If **Open preview** has no visible effect, use **Show URL**. Record the two outcomes separately.
-- In the file-tree article, share the second occurrence on line 17 and record the target. Append ` M0-RECOVER` to the last sentence on line 21. Verify **Unsaved**, **In memory** and an expired target. Preserve the test text with **More options → Copy draft** and check that the disk file is unchanged. Close the native file tab. Record any prompt and verify that cancelling keeps the draft if offered.
+- In the file-tree article, share the second occurrence on line 17 and record the target. Append ` M0-RECOVER` to the last sentence on line 21. Verify **Unsaved**, **In memory** and an expired target. Preserve the test text with **More actions → Copy draft** and check that the disk file is unchanged. Close the native file tab. Record any prompt and verify that cancelling keeps the draft if offered.
 - Reopen the same file in the same conversation. Record the viewer choice. Choose **Discard draft… → Cancel**, then **Restore draft**. Compare the result with the preserved text, including the final newline. Check that the old target still fails and the selection is unshared. Confirm the file remains unchanged until explicit Save. Click **Save** once. Check **Saved**, a cleared recovery hint and the bytes below. The Chromium suite separately tests confirmed discard.
 - Save or export any required test copy. Close tabs and remove the temporary plugin and marketplace from that profile. Verify the plugin is absent and the configuration contains no test registration. Check the preferred viewer separately. Desktop can retain a file-viewer choice after **Allow once** and plugin removal. Archive temporary test conversations.
 

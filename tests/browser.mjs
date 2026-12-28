@@ -19,6 +19,7 @@ after(() => browser?.close());
 export async function mount(t, options = {}) {
 	const context = await browser.newContext({
 		viewport: { width: 870, height: 775 },
+		...options.browser,
 	});
 	const page = await context.newPage();
 	page.setDefaultTimeout(4500);
