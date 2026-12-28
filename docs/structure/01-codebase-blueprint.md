@@ -9,7 +9,7 @@ read_when:
 
 [Surface architecture](../design/01-surface-architecture.md) · [Progress and acceptance evidence](../progress/overview-qmd-desk.md)
 
-**Design baseline · 28 December 2026 · macOS desktop first.** The [M0 build](../../README.md) implements the file tab, a shared source buffer, selection review and trusted output. The diagrams describe responsibilities. The full surface includes later milestones. See the [test procedure](../tests/m0-desktop.md) for executable checks.
+**Design baseline · 28 December 2026 · macOS desktop first.** The [local build](../../README.md) implements the file tab, a shared source buffer, selection review and trusted output. The diagrams describe responsibilities. The full surface includes later milestones. See the [test procedure](../tests/m0-desktop.md) for executable checks.
 
 [Decisions](#decision-register) · [File map](#where-a-change-lands) · [Object model](#object-model-and-wiring) · [Actions](#action-and-state-coverage) · [Imports](#import-matrix) · [Checks](#invariants-and-checks)
 
@@ -94,12 +94,14 @@ Paths start at the project root. Each row gives the first file to edit for a cha
 | --- | --- |
 | `src/core/session.ts` | Document lifetime, save queue, dirty state, external updates and conflict resolution |
 | `src/core/source.ts` | Original separators, byte order mark, source reconstruction and positions |
-| `src/core/structure.ts` | Single-line prose checks and recognized protected spans. Full reference indexing follows in M2. |
+| `src/core/structure.ts` | Shared line classification, single-line prose checks and recognized protected spans |
+| `src/core/manuscript.ts` | Live LF offsets, headings, labeled chunk options, local reference matches and bounded block selection |
 | `src/core/review.ts` | Scope grants, targets, permission checks, deduplication and proposal expiry |
 | `src/protocol/jobs.ts` | Validated job requests, outcomes, format choices, diagnostics and failure codes shared across runtimes |
 | `src/protocol/recovery.ts` | Recovery request and reply shapes, including text limits |
 | `src/editor/main.ts` | Mount a file tab, connect the adapters and dispose them together |
 | `src/editor/shell.ts`, `controls.ts`, `index.html`, `style.css` | Document controls, review, status, conflict handling and dialogs |
+| `src/editor/sharing.ts` | Preview one scope, authorize access, prepare an unsent draft and end sharing |
 | `src/editor/toolbar.ts` | Compact toolbar, Focus, deliberate scrolling, keyboard navigation, menus, outline and selection controls |
 | `src/editor/output.ts` | Save-before-output ordering, trust, format menu, status polling, stale results and Stop |
 | `src/editor/recovery.ts` | Recovery choice on mount, ordered updates, acknowledgement and fallback in the footer |
@@ -246,6 +248,8 @@ Map separator changes with the text transaction. Include their inverse in undo. 
 2. `qmd_context` returns an opaque handle. `Review` stores the mount, revision, scope, selection epoch, exact span and text. Focus moving to chat preserves the epoch. A deliberate new selection invalidates the old one, even if it later returns to the same words.
 3. `qmd_propose` rechecks the handle and compares protected tokens. A wording-only change to a recognized number, unit, citation, reference, label or math returns `PROTECTED_CHANGE`. Authorized value changes show the exact before and after. Structural guards still apply. A replacement that changes a protected span outside the selection fails even when the author permits value changes. Repeating the same pending request returns its existing ID. A competing proposal cannot replace it silently.
 4. **Accept** repeats all checks and dispatches one transaction isolated on both sides of undo history. **Reject** clears review without changing text. Invalidate on edit, conflict, reload, remount or disposal. An expired target can never regain validity through undo.
+
+A scope preview binds to the selection epoch and revision before confirmation. A job preview also binds to its observed result. Expose a bounded projection, never the map of source positions. Only the primary passage handle can authorize a proposal. A secondary reference, an outline entry and a read-only block can authorize navigation. For limits and expiry see [agent tools](../design/01-surface-architecture.md#6-information-architecture-and-agent-tools).
 
 `qmd_reveal` scrolls and highlights without changing text or the active selection. For local reference lookup, return one unambiguous matching target within the granted context. Request permission before disclosing another block. Never substitute a whole document, disk content or a raw log for missing evidence.
 

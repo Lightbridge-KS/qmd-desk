@@ -13,6 +13,7 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { pythonLanguage } from "@codemirror/lang-python";
 import { yamlFrontmatter } from "@codemirror/lang-yaml";
 import {
+	foldedRanges,
 	foldGutter,
 	foldKeymap,
 	foldService,
@@ -21,6 +22,7 @@ import {
 	syntaxHighlighting,
 	syntaxTree,
 	unfoldAll,
+	unfoldEffect,
 } from "@codemirror/language";
 import { r } from "@codemirror/legacy-modes/mode/r";
 import {
@@ -31,6 +33,8 @@ import {
 	Transaction,
 } from "@codemirror/state";
 import {
+	Decoration,
+	type DecorationSet,
 	drawSelection,
 	EditorView,
 	highlightActiveLineGutter,
@@ -98,6 +102,27 @@ const frontMatter = foldService.of((state, from, to) => {
 	return end > to ? { from: to, to: end } : null;
 });
 
+const locate = StateEffect.define<Span>();
+const marker = StateField.define<DecorationSet>({
+	create: () => Decoration.none,
+	update(set, tr) {
+		if (tr.docChanged || tr.selection) return Decoration.none;
+		for (const effect of tr.effects)
+			if (effect.is(locate)) {
+				const { from, to } = effect.value;
+				return Decoration.set([
+					from === to
+						? Decoration.line({ class: "target-line" }).range(
+								tr.state.doc.lineAt(from).from,
+							)
+						: Decoration.mark({ class: "target-text" }).range(from, to),
+				]);
+			}
+		return set;
+	},
+	provide: (field) => EditorView.decorations.from(field),
+});
+
 const restore = StateEffect.define<Layout>();
 function separators(initial: Layout) {
 	const field = StateField.define<Layout>({
@@ -157,6 +182,7 @@ export class CodeMirrorBuffer implements SourceBuffer {
 				this.layout,
 				history(),
 				drawSelection(),
+				marker,
 				syntax,
 				syntaxHighlighting(colors),
 				EditorView.lineWrapping,
@@ -179,6 +205,30 @@ export class CodeMirrorBuffer implements SourceBuffer {
 					...historyKeymap,
 				]),
 				EditorView.domEventHandlers({
+					focus: (_event, view) => {
+						// On keyboard return from a modal, Chromium can reset its native
+						// selection to offset zero while the editor retains the passage.
+						// Correct just that mismatch before the next selectionchange.
+						const native = view.contentDOM.ownerDocument.getSelection();
+						const range = view.state.selection.main;
+						if (
+							!view.composing &&
+							native?.isCollapsed &&
+							native.anchorNode &&
+							view.contentDOM.contains(native.anchorNode) &&
+							range.to > 0 &&
+							view.posAtDOM(native.anchorNode, native.anchorOffset) === 0
+						) {
+							const anchor = view.domAtPos(range.anchor);
+							const head = view.domAtPos(range.head);
+							native.setBaseAndExtent(
+								anchor.node,
+								anchor.offset,
+								head.node,
+								head.offset,
+							);
+						}
+					},
 					compositionend: () => {
 						queueMicrotask(this.composed);
 					},
@@ -202,6 +252,9 @@ export class CodeMirrorBuffer implements SourceBuffer {
 	}
 	composing(): boolean {
 		return this.view.composing || this.view.compositionStarted;
+	}
+	cursor(): number {
+		return this.view.state.selection.main.head;
 	}
 	selection(): Span | undefined {
 		const { from, to } = this.view.state.selection.main;
@@ -236,12 +289,21 @@ export class CodeMirrorBuffer implements SourceBuffer {
 		this.view.focus();
 	}
 	reveal(span: Span): void {
+		const effects: StateEffect<unknown>[] = [];
+		if (!this.visual) {
+			foldedRanges(this.view.state).between(span.from, span.to, (from, to) => {
+				if (from < span.to && to > span.from)
+					effects.push(unfoldEffect.of({ from, to }));
+			});
+		}
+		effects.push(
+			locate.of(span),
+			EditorView.scrollIntoView(span.from, { y: "center" }),
+		);
 		this.view.dispatch({
-			effects: EditorView.scrollIntoView(span.from, { y: "center" }),
+			effects,
+			annotations: Transaction.addToHistory.of(false),
 		});
-		const dom = this.view.dom;
-		dom.classList.remove("reveal");
-		requestAnimationFrame(() => dom.classList.add("reveal"));
 	}
 	go(line: number): void {
 		if (!this.visual) unfoldAll(this.view);

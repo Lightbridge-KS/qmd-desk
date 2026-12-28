@@ -1,4 +1,4 @@
-import { Review } from "./review.ts";
+import { type JobEvidence, Review } from "./review.ts";
 import type { SourceBuffer } from "./source.ts";
 
 export type Snapshot = { source: string; etag?: string; writable: boolean };
@@ -83,6 +83,11 @@ export class DocumentSession {
 	close(): void {
 		this.closed = true;
 		this.review.revoke();
+	}
+	observeJob(job?: JobEvidence): void {
+		const shared = this.review.grant?.scope === "last_job";
+		this.review.observeJob(job);
+		if (shared) this.changed();
 	}
 	onUpdate(): Promise<void> {
 		this.updates++;

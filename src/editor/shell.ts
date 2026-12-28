@@ -1,3 +1,4 @@
+import { changedValues } from "../core/review.ts";
 import {
 	DocumentSession,
 	type SaveOutcome,
@@ -20,6 +21,7 @@ import {
 import type { DesktopAdapter } from "./desktop.ts";
 import { OutputControls } from "./output.ts";
 import type { DraftRecovery } from "./recovery.ts";
+import { Sharing } from "./sharing.ts";
 import { Toolbar } from "./toolbar.ts";
 import { registerTools } from "./tools.ts";
 
@@ -43,6 +45,7 @@ export class Shell {
 	private readonly host: DesktopAdapter;
 	private readonly buffer: CodeMirrorBuffer;
 	private readonly toolbar: Toolbar;
+	private readonly sharing: Sharing;
 	private readonly output: OutputControls;
 	private readonly recovery: DraftRecovery;
 	private readonly unregister?: () => void;
@@ -70,14 +73,17 @@ export class Shell {
 		this.toolbar = new Toolbar(buffer);
 		this.output = new OutputControls(this.session, host, this.toolbar);
 		this.unregister = registerTools(this.session, () => this.update());
+		this.sharing = new Sharing(this.session, host, !!this.unregister, () =>
+			this.update(),
+		);
 		text("name", host.file?.name ?? "Quarto");
 		handle(button("save"), () => this.save());
 		handle(button("source"), () => this.mode(false));
 		handle(button("visual"), () => this.mode(true));
-		handle(button("shared"), () => this.ask());
+		handle(button("shared"), () => this.sharing.open());
 		handle(button("section"), () => this.toolbar.toggleOutline());
 		handle(button("more"), () => this.menu());
-		handle(button("ask"), () => this.ask());
+		handle(button("ask"), () => this.sharing.open());
 		handle(button("outline"), () => this.toolbar.toggleOutline());
 		handle(button("recover"), () => this.export());
 		handle(button("retry"), () => this.session.checkDisk());
@@ -126,6 +132,9 @@ export class Shell {
 		el("status").dataset.dirty = String(dirty);
 		this.recovery.update(s.base.source, source);
 		el("shared").hidden = !s.review.grant;
+		button("shared").title = s.review.grant
+			? `Sharing options · ${s.review.grant.scope}`
+			: "Sharing options";
 		el("dot").hidden = !dirty;
 		button("save").disabled = !s.editable || !dirty || s.blocked || s.saving;
 		text("position", b.position());
@@ -140,22 +149,23 @@ export class Shell {
 		button("ask").disabled = s.blocked;
 		this.toolbar.update();
 		const proposal = s.review.proposal;
-		const line = b.view.state.doc.lineAt(
-			b.view.state.selection.main.head,
-		).number;
+		const line = b.view.state.doc.lineAt(b.cursor()).number;
 		this.lastProposal = proposal?.id;
 		el("review").hidden = !proposal;
 		if (proposal) {
-			text("proposalLocation", `Suggested edit · Line ${line}`);
+			text(
+				"proposalLocation",
+				`Suggested edit · Line ${s.review.grant?.details.line ?? line}`,
+			);
 			text("before", proposal.before);
 			text("after", proposal.replacement);
 			text("reason", proposal.reason);
+			const diff = changedValues(proposal.beforeValues, proposal.afterValues);
 			text(
 				"values",
-				JSON.stringify(proposal.beforeValues) ===
-					JSON.stringify(proposal.afterValues)
-					? ""
-					: `Values changed · ${proposal.beforeValues.join(", ") || "none"} → ${proposal.afterValues.join(", ") || "none"}`,
+				diff.before.length || diff.after.length
+					? `Values changed · ${diff.before.join(", ") || "none"} → ${diff.after.join(", ") || "none"}`
+					: "",
 			);
 		} else
 			for (const field of ["before", "after", "reason", "values"])
@@ -195,25 +205,15 @@ export class Shell {
 		this.buffer.view.focus();
 	}
 	private index(): void {
-		const doc = this.buffer.view.state.doc;
-		this.headings = [];
-		let fence = "";
-		for (let i = 1; i <= doc.lines; i++) {
-			const line = doc.line(i).text;
-			const delimiter = line.match(/^\s*(\x60{3,}|~{3,})/)?.[1];
-			if (delimiter) {
-				if (!fence) fence = delimiter;
-				else if (delimiter.startsWith(fence)) fence = "";
-				continue;
-			}
-			if (fence) continue;
-			const m = line.match(/^(#{1,6})\s+(.+?)\s*(?:\{#.*\})?$/);
-			if (m?.[1] && m[2])
-				this.headings.push({ title: m[2], line: i, depth: m[1].length });
-		}
+		const doc = this.session.review.manuscript;
+		this.headings = doc.headings;
 		this.indexed = this.session.revision;
-		const links = this.headings.map(({ title, line, depth }) => {
-			const item = make("button", title);
+		const links = doc.entries.map(({ title, line, depth, kind }) => {
+			const item = make(
+				"button",
+				kind === "heading" ? title : `${kind} · ${title}`,
+			);
+			item.title = `Line ${line} · ${title}`;
 			item.style.paddingLeft = `${Math.max(8, depth * 12 - 12)}px`;
 			handle(item, () => {
 				this.toolbar.reset();
@@ -225,95 +225,6 @@ export class Shell {
 		el("nav").replaceChildren(
 			...(links.length ? links : [make("p", "No headings")]),
 		);
-	}
-	private ask(): void {
-		const { review } = this.session;
-		const existing = review.grant;
-		if (existing) {
-			show(
-				"Shared passage",
-				make("pre", existing.source),
-				make(
-					"p",
-					existing.allowValueChanges
-						? "Value changes allowed for this passage."
-						: "Wording only. Preserve values.",
-				),
-				choice("Prepare chat draft", () => this.draft(existing.source)),
-				choice("Stop sharing", () => this.session.onSelect()),
-			);
-			return;
-		}
-		const span = this.buffer.selection();
-		if (!span) {
-			note("Select a sentence or a short passage in one line of prose first.");
-			this.buffer.view.focus();
-			return;
-		}
-		const revision = this.session.revision;
-		const source = this.buffer.text().slice(span.from, span.to);
-		const label = make("label");
-		const checkbox = make("input");
-		checkbox.type = "checkbox";
-		label.append(checkbox, "Allow value changes");
-		const actions = make("div", "", "row actions");
-		const grant = async (draft: boolean) => {
-			const now = this.buffer.selection();
-			if (
-				this.session.blocked ||
-				!now ||
-				now.from !== span.from ||
-				now.to !== span.to ||
-				revision !== this.session.revision
-			) {
-				note("Select the current passage again.");
-				return;
-			}
-			const result = review.share(checkbox.checked);
-			if ("error" in result) {
-				note(
-					"Choose one line of prose, up to 1,200 characters. Include complete values and citations.",
-				);
-				return;
-			}
-			this.update();
-			note("");
-			if (draft || !this.unregister) await this.draft(source);
-		};
-		if (this.unregister)
-			actions.append(choice("Share selection", () => grant(false), "bordered"));
-		actions.append(choice("Prepare chat draft", () => grant(true), "solid"));
-		show(
-			"Ask Codex",
-			make("pre", source),
-			make(
-				"p",
-				this.unregister
-					? "Share only this passage with Codex. It can leave this device. Editing or changing the selection ends access."
-					: "Live tools are unavailable. Prepare a draft or copy the excerpt for manual review. Text shared with Codex can leave this device.",
-			),
-			label,
-			actions,
-		);
-	}
-	private async draft(source: string): Promise<void> {
-		const values = this.session.review.grant?.allowValueChanges
-			? "Flag any changed values."
-			: "Preserve all values, citations and references.";
-		const message = `Review this selected passage from QMD Desk. ${values} ${this.unregister ? "Use qmd_context and qmd_propose for the live selection." : "Suggest a replacement in chat."}\n\n${source}`;
-		const result = await this.host.draft(message);
-		if (result === "copy")
-			copyText(
-				"Copy the excerpt",
-				"Paste only the text to share in chat.",
-				source,
-			);
-		else
-			note(
-				result === "draft"
-					? "Review the draft in chat before sending."
-					: "Desktop declined the draft. Nothing was sent automatically.",
-			);
 	}
 	private async export(): Promise<void> {
 		const source = this.buffer.source();
@@ -377,7 +288,7 @@ export class Shell {
 		};
 		const ask = choice(
 			this.session.review.grant ? "Sharing options" : "Ask Codex",
-			() => this.ask(),
+			() => this.sharing.open(),
 		);
 		ask.disabled = this.session.blocked;
 		this.toolbar.more(

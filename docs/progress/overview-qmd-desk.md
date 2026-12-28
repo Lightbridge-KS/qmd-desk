@@ -11,18 +11,18 @@ read_when:
 
 ## Now
 
-**29 December 2026 · M1 implemented.** M0 passed the [Desktop trial](#m0-installed-file-tab). The local build uses one source buffer and a temporary recovery copy within the running conversation process.
+**29 December 2026 · M2 implemented.** M0 passed the [Desktop trial](#m0-installed-file-tab). The local build uses one source buffer and a temporary recovery copy within the running conversation process.
 
 ## Next
 
-Add scoped agent review, reference navigation and job context in M2. Record automated and installed results separately.
+Complete target selection, diagnostics, output verification and preview management in M3. Record automated and installed results separately.
 
 ## Milestones
 
 - [x] **Design baseline** · Surface, blueprint, approved behavior, local MIT license and repository exclusions.
 - [x] **M0 · Prove the installed file tab** — `648e80c` on 29 December 2026. [Acceptance evidence](#m0-installed-file-tab).
-- [x] **M1 · Source editing** — [Compact layout and Focus mode](#m1-compact-layout-and-focus-mode), syntax highlighting, folding, conflict handling and draft recovery. Installed layout check pending.
-- [ ] **M2 · Agent review** — Deliver the three scoped tools, reference navigation, value permissions, retry handling and one-step undo in Desktop.
+- [x] **M1 · Source editing** — `74af243` · [Compact layout and Focus mode](#m1-compact-layout-and-focus-mode), syntax highlighting, folding, conflict handling and draft recovery. Installed layout check pending.
+- [x] **M2 · Agent review** — [Scope previews, reference navigation and protected proposals](#m2-scoped-agent-review). Installed checks for added scopes pending.
 - [ ] **M3 · Render and preview** — Resolve custom targets, verify HTML, Word and PDF, show actionable diagnostics and prove cancellation and process cleanup.
 - [ ] **M4 · Visual editing** — Add **Aa** and [selection formatting](../design/01-surface-architecture.md#compact-layout). Edit prose and simple cells in place. Preserve hidden syntax, Thai composition, equations and unsupported blocks across modes.
 - [ ] **M5 · Public distribution readiness** — Verify a clean build and install, accessible narrow and wide layouts, public documentation, third-party notices and publication to the public MIT repository.
@@ -121,6 +121,22 @@ After isolated installation tests, a temporary signed-in installation was author
 **Safety adjustment after review.** The pull tab’s width is exempt from the 14 px hover strip. At 336 px wide a temporary reveal could put **Save** under a pointer aimed at the tab. The tab stays above a narrow drawer and retains keyboard focus. A delayed inspection must leave an intervening task active. Format results take focus on the group so Enter cannot run a target until the author selects it.
 
 **Prototype evidence · 28 December 2026.** Chromium 161 kept one row in Source and Visual at 49 widths from 300 to 1600 CSS px. At 1163 × 636, the Visual editing area measured 566 px high with the toolbar pinned and 610 px in Focus. Both retained the 26 px footer. Hovering across a menu and moving away preserved the caret, text position and unsaved edit. Keyboard, emulated touch, light and dark themes and reduced motion also passed. The trial used an in-memory manuscript without a Desktop file binding.
+
+## M2 scoped agent review
+
+- [x] Index headings and labeled chunks in the live buffer. Show a local match or an unverified reference without rendering.
+- [x] Let the author inspect and authorize one selection, current block, outline or job summary. Limit each result and keep logs local.
+- [x] Give only the approved prose a proposal target. Verify changed values, stale grants, competing proposals, retry behavior and isolated undo. Reveal current locations without moving the selection.
+- [x] Check the packaged editor, isolated installs, real output jobs and the manual fallback when live tools are unavailable. All 85 tests passed (39 core and package, 39 Chromium, five live and two additional format tests). Both CLI versions installed the same editor.
+- [ ] Repeat the new scopes across two turns in an installed tab. Check revocation, reference navigation and keyboard control.
+
+**Packaged editor · 29 December 2026.** Chromium verified that a selected reference reveals a folded chunk label without returning its code. The author can share a current unsaved block, reject a competing suggestion, accept one edit and undo it while keeping earlier Thai text. Changing the selection, stopping sharing and reloading the file invalidated stale handles and pending previews. A simulated failed job returned its error code without a path or log. The single-line proposal guard also protects table captions, common unit ratios and units separated by emphasis.
+
+**Review checks.** Current blocks stop at Setext headings, thematic breaks, indented code and table rows. Inline examples, partial identifiers, email addresses and nested caption text produced no false reference target in the regression cases. A refused second start preserved the previous job summary. A running job required a new grant after its phase changed.
+
+A second review covered blank-separated table cells, indented fences, balanced link destinations, inline probability and statistical comparisons. A lost job status is distinct from a refused start. A clean-build test caught an intermittent Chromium caret reset to line 1 after the sharing dialog. The editor now reconciles that focus change with the original passage. Two sets of 60 keyboard and pointer trials kept the expected caret. The regression test checks typed text on return and after a deliberate first-line click.
+
+**Review deviation.** Eight correction rounds exceeded the planned three. New Pandoc examples exposed gaps in reference matching, table containment and passage permissions. An inline tag can span a pipe, blank line or indented row. A backtick, dollar sign, comment or fence inside a quoted attribute can look like a new block. The scanner now uses the complete tag in its original context, excludes code examples, checks standalone reference tokens and ignores apparent headings and labels inside an attribute. Current block rejects a paragraph split inside a tag at either end. Regression tests keep real references after complete tags and comparisons like `p<q.` visible. The grammar covers a conservative subset of Pandoc Markdown.
 
 ## Evidence before M0
 

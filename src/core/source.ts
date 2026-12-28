@@ -47,6 +47,7 @@ export interface SourceBuffer {
 	source(): string;
 	text(): string;
 	selection(): Span | undefined;
+	cursor(): number;
 	composing(): boolean;
 	load(source: string): void;
 	protect(readOnly: boolean): void;

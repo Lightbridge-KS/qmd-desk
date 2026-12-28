@@ -285,6 +285,7 @@ export class OutputControls {
 			return;
 		this.preparing = true;
 		this.result = undefined;
+		// A refused request leaves the previous accepted job available to share.
 		this.update();
 		const uninterrupted = this.toolbar.trackInteraction();
 		const kind =
@@ -364,6 +365,7 @@ export class OutputControls {
 			note(
 				"Lost contact with the job. The owner lease limits unattended execution.",
 			);
+			this.session.observeJob();
 			this.result = undefined;
 		} finally {
 			this.active = undefined;
@@ -385,6 +387,18 @@ export class OutputControls {
 				state.phase === "done"
 			)
 				state = { jobId: state.jobId, phase: "stopped" };
+			if (
+				(state.jobId !== this.result?.state.jobId ||
+					state.phase !== this.result.state.phase) &&
+				this.active
+			) {
+				this.session.observeJob({
+					kind: this.active.kind,
+					phase: state.phase,
+					revision,
+					error: state.error,
+				});
+			}
 			this.result = { state, revision };
 			this.update();
 			if (terminal(state.phase)) {
@@ -399,6 +413,7 @@ export class OutputControls {
 			);
 			if (!("jobId" in next)) {
 				note(messages[next.error]);
+				this.session.observeJob();
 				this.result = undefined;
 				return;
 			}

@@ -379,12 +379,15 @@ footer,
 #editor .visual .mono {
 	font: 13px / 1.72 var(--mono);
 }
-#editor .reveal {
+#editor .target-text,
+#editor .target-line {
+	background: color-mix(in srgb, var(--blue) 24%, transparent);
+	border-radius: 3px;
 	animation: pulse 1.2s ease;
 }
 @keyframes pulse {
 	from {
-		box-shadow: inset 4px 0 var(--blue);
+		box-shadow: inset 0 -2px var(--blue);
 	}
 	to {
 		box-shadow: inset 0 0 transparent;
@@ -497,6 +500,20 @@ dialog label {
 	gap: 6px;
 	align-items: center;
 	margin: 12px 0;
+}
+dialog select {
+	font: inherit;
+	color: inherit;
+	background: var(--raise);
+	border: 1px solid var(--edge);
+	padding: 5px 8px;
+	border-radius: 6px;
+}
+dialog .where,
+dialog .reference {
+	color: var(--muted);
+	display: block;
+	overflow-wrap: anywhere;
 }
 dialog input {
 	accent-color: var(--blue);
@@ -794,7 +811,8 @@ footer button {
 	#panel[data-toolbar] #toolbar {
 		transition: none;
 	}
-	#editor .reveal {
+	#editor .target-line,
+	#editor .target-text {
 		animation: none;
 	}
 }

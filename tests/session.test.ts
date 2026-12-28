@@ -1,5 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
+import { changedValues } from "../src/core/review.ts";
 import {
 	DocumentSession,
 	type HostFiles,
@@ -50,6 +51,9 @@ class Fake implements SourceBuffer, HostFiles {
 	text() {
 		return this.value;
 	}
+	cursor(): number {
+		return this.range?.to ?? 0;
+	}
 	selection() {
 		return this.range;
 	}
@@ -89,7 +93,9 @@ test("one exact passage, one proposal, one edit", () => {
 	const r = f.session.review;
 	assert.equal(r.context().error, "SHARE_REQUIRED");
 	const req = f.grant();
-	assert.equal(r.context().source, sentence);
+	const context = r.context();
+	assert.ok("source" in context);
+	assert.equal(context.source, sentence);
 	assert.equal(r.reveal(req.target, 1).revealed, req.target);
 	assert.equal(new Fake().session.review.propose(req).error, "STALE_REVISION");
 	const reply = r.propose(req);
@@ -133,6 +139,10 @@ test("selection changes, lost focus, composition, rejection and value permission
 	const result = r.propose(allowed);
 	assert.ok(result.id);
 	assert.deepEqual(result.afterValues, ["20 events", "[@demo]"]);
+	assert.deepEqual(result.changed, {
+		before: ["10 events"],
+		after: ["20 events"],
+	});
 	f.busy = true;
 	assert.equal(r.accept(result.id), "BUSY");
 	f.busy = false;
@@ -493,4 +503,20 @@ test("no load during composition or after disposal", async () => {
 	wait.resolve({ source: "late", writable: true, etag: "v5" });
 	await update;
 	assert.equal(f.value, "other");
+});
+
+test("value differences preserve repetition, reordering and additions", () => {
+	assert.deepEqual(changedValues(["1", "2", "1"], ["1", "1", "2"]), {
+		before: ["2", "1"],
+		after: ["1", "2"],
+	});
+	assert.deepEqual(changedValues(["1", "1"], ["1"]), {
+		before: ["1"],
+		after: [],
+	});
+	assert.deepEqual(changedValues(["@fig-a"], ["15 mg", "@fig-a"]), {
+		before: [],
+		after: ["15 mg"],
+	});
+	assert.deepEqual(changedValues(["1"], ["1"]), { before: [], after: [] });
 });

@@ -14,7 +14,7 @@ read_when:
 
 **Open the manuscript in the conversation’s side panel.** Give the author one editable document, two views and an explicit way to run Quarto. Give Codex access to the passage the author is working on, including unsaved edits. A suggested rewrite should be as easy to undo as typing a word.
 
-The [first implementation test](#first-implementation-test) combines file handling, review and output in one installed desktop tab. The design describes intended behavior. The [M0 guide](../../README.md) describes what the current build supports.
+The [first implementation test](#first-implementation-test) combines file handling, review and output in one installed desktop tab. The design describes intended behavior. The [build guide](../../README.md) describes what the current build supports.
 
 ## Cheat sheet
 
@@ -243,6 +243,10 @@ Opening a file shares no text through QMD Desk. **Ask Codex** binds the selected
 | `qmd_reveal(target, revision)` | Scroll to and highlight a passage, heading, chunk or diagnostic. | No text change. Only jump from a job to live source when the mapping is current. |
 
 For example, select `We used a value of **10 events per predictor** [@demo].` Codex reads the current target, proposes `We used **10 events per predictor** [@demo].` and checks `status`. The author sees the deletion of *a value of* with the number and citation unchanged. Rejection leaves history untouched.
+
+**Scope preview.** The author chooses one scope in **Ask Codex → Share from**. The footer’s **Shared** action shows the current grant and ends it on request. The context tool returns only the active grant for the requested scope. Status shows the active scope and pending proposal ID without manuscript text. A draft prepared with live tools also enables that scope.
+
+Limit selections and current blocks to 1,200 UTF-16 units of LF text. Show the containing heading and up to eight local cross-reference locations alongside the preview. Do not share the other blocks. A current block is a paragraph or a complete fenced chunk. Only an eligible single line of prose supports proposals. A chunk, a multiline block and an outline supply navigation and context only. An outline contains the first 24 recognized headings and labels, with a truncation flag. Limit each title to 100 Unicode code points. A job summary reports the action, phase, error code if present and whether the live revision differs. It follows the latest accepted job, including a running job. A phase change ends the grant. A refused start keeps the previous summary. Show a source target only for a verified location in the same revision.
 
 **Proposal checks (amended) · [D3](../structure/01-codebase-blueprint.md#d3-passage-permission).** Block unauthorized changes to protected values with `PROTECTED_CHANGE`. Only the author’s passage-specific switch can grant permission. Neither the replacement nor the agent’s reason confers it.
 
