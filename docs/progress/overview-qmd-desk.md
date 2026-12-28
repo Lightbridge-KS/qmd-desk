@@ -1,5 +1,5 @@
 ---
-summary: "QMD Desk milestones, Desktop evidence, compact layout and Focus mode adoption, and public MIT repository preparation."
+summary: "QMD Desk milestones, Desktop evidence, public MIT distribution and outstanding installed checks."
 read_when:
   - "Starting or resuming QMD Desk implementation."
   - "Checking what is proven before a desktop trial or public release."
@@ -11,11 +11,11 @@ read_when:
 
 ## Now
 
-**29 December 2026 · M5 pre-publication checks passed.** M0 passed the [Desktop trial](#m0-installed-file-tab). The local build uses one source buffer and a temporary recovery copy within the running conversation process.
+**29 December 2026 · M0–M5 implemented.** [QMD Desk](https://github.com/Lightbridge-KS/qmd-desk) is public under MIT. [Build and install](../../README.md#build-and-install) version 0.2.0 from source. The [signed-in Desktop trial](#m0-installed-file-tab) used 0.1.0. Both CLI installations and all 131 automated checks passed from a public clone.
 
 ## Next
 
-Publish the MIT source after review. Verify a clean public clone and the default branch.
+Complete the [remaining installed checks](#scope-changes-and-remaining-desktop-checks) in a fresh Desktop conversation. Keep host observations separate from automated results.
 
 ## Milestones
 
@@ -25,7 +25,7 @@ Publish the MIT source after review. Verify a clean public clone and the default
 - [x] **M2 · Agent review** — `4840242` · [Scope previews, reference navigation and protected proposals](#m2-scoped-agent-review). Installed checks for added scopes pending.
 - [x] **M3 · Render and preview** — `447c4fb` · [Output choices, cancellation, preview and diagnostics](#m3-render-and-preview). Installed checks for the new controls pending.
 - [x] **M4 · Visual editing** — `6b3e200` · [Formatting, math, protected spans and simple cells](#m4-visual-editing). Installed input and layout check pending.
-- [ ] **M5 · Public distribution readiness** — [Clean install, accessibility checks, public documentation, notices and publication](#m5-public-distribution).
+- [x] **M5 · Public distribution** — `75b68a4` · [Clean install, accessibility checks, public documentation and publication](#m5-public-distribution). Installed checks pending.
 
 ## M0 installed file tab
 
@@ -177,8 +177,12 @@ A second review covered blank-separated table cells, indented fences, balanced l
 - [x] Check keyboard operation, accessible names and narrow controls in the packaged editor. Capture synthetic light and dark examples.
 - [x] Document public setup, update, first edit, recovery limits and removal. Rebuild and run the automated checks from a clean source tree.
 - [x] Check the Git history for private material, generated output and secrets before publication.
-- [ ] Publish the MIT source, verify the default branch and repeat installation from a public clone.
+- [x] Publish the MIT source, verify the default branch and repeat installation from a public clone.
 - [ ] Repeat the [installed editing](../tests/m0-desktop.md#installed-editing-checks) and [output](../tests/m0-desktop.md#installed-output-checks) checks in the public build. Record desktop keyboard routing and assistive technology behavior separately.
+
+**Publication · 29 December 2026.** GitHub reports public visibility, the MIT license and `main` as the default branch. An unauthenticated HTTPS clone of [`75b68a4`](https://github.com/Lightbridge-KS/qmd-desk/commit/75b68a49b11eada7d4f24a71630d168ccd949edb) matched all 87 tracked files. The frozen install reproduced the bundles, notices, license and both README screenshots. Both Codex CLI versions installed and removed the plugin in isolated profiles. All four test suites below passed again from the clone, including real Quarto output, cancellation and preview cleanup. The dependency audit reported no known vulnerabilities.
+
+**First-use check.** In a simulated Desktop host, the README example shared a sentence, applied a suggestion and saved the change. Undo and Save restored the original bytes in both Source and Visual. The Chromium accessibility tree contained distinct math subtrees for two equations with the same edit action.
 
 **Pre-publication checks · 29 December 2026.** All 131 tests passed (56 core and package, 63 Chromium, seven live and five format tests). An isolated frozen install reproduced both bundles and both license files. Node 22.18.0 passed the 119 core and Chromium checks and the bundled CLI install. The cached app server restored the 302-character draft through a simulated file host. The advisory audit and secret scans passed. The history and staged source excluded locally supplied screenshots, scratch work, generated bundles and profile data.
 
@@ -204,12 +208,12 @@ These observations informed the design on 28 December 2026. The final column rec
 
 - Desktop owns manuscript writes. The tab owns the live text. Follow [D1 and D2](../structure/01-codebase-blueprint.md#d1-file-ownership).
 - The author controls passage sharing, value changes, acceptance and execution. Follow [D3 through D5](../structure/01-codebase-blueprint.md#d3-passage-permission).
-- Installation is local. The intended distribution is a personal public repository under MIT. Follow [D6](../structure/01-codebase-blueprint.md#d6-installable-package).
+- Installation is local. The public repository distributes source under MIT. Follow [D6](../structure/01-codebase-blueprint.md#d6-installable-package).
 
 ## Scope changes and remaining Desktop checks
 
-- **29 December 2026** · Continue through M5 and publish the MIT source to the personal GitHub account. Check the complete history, local exclusions, notices and clean install before the first push. Publication covers source only.
-- **Verification boundary** · Automated browser, isolated install and real Quarto checks can proceed without a signed-in profile. Leave installed Desktop checks that require a person open. M0 covers the earlier native builds.
+- **29 December 2026** · The scope expanded from M0 to M5 and publication on the personal GitHub account. The first push included six reviewed commits. Publication covers source only. No tag, GitHub release or directory submission was made.
+- **Verification boundary** · The public clone checks used disposable profiles. The [installed editing procedure](../tests/m0-desktop.md#installed-editing-checks) covers M1, M2 and M4, including the compact layout, Focus, Thai input, keyboard access, VoiceOver and two-turn sharing. The [installed output procedure](../tests/m0-desktop.md#installed-output-checks) covers M3. Repeat both with 0.2.0 for M5. These checks need a person in Desktop.
 
 ## Deferred
 
