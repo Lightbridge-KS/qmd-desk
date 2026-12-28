@@ -4,7 +4,13 @@ import { setTimeout as wait } from "node:timers/promises";
 import { promisify, stripVTControlCharacters } from "node:util";
 import type { Failure, Start, State } from "../protocol/jobs.ts";
 import { type Binding, matches } from "./binding.ts";
-import { fingerprint, formats, verify } from "./outputs.ts";
+import {
+	destinationAllowed,
+	fingerprint,
+	formats,
+	reportedOutput,
+	verify,
+} from "./outputs.ts";
 
 export type Work = { binding: Binding; jobId: string; request: Start };
 export type Result = Omit<State, "jobId">;
@@ -71,10 +77,20 @@ export class QuartoRunner {
 	private stopping?: Promise<void>;
 	private aborted?: Failure;
 	private log = "";
+	private logTruncated = false;
+	private readonly checks: {
+		destinationAllowed: typeof destinationAllowed;
+		verify: typeof verify;
+	};
 	private readonly work: Work;
 	private readonly notify: (result: Result) => void;
-	constructor(work: Work, notify: (result: Result) => void) {
+	constructor(
+		work: Work,
+		notify: (result: Result) => void,
+		checks = { destinationAllowed, verify },
+	) {
 		this.work = work;
+		this.checks = checks;
 		this.notify = notify;
 	}
 	cancel(reason: Failure = "STOPPED"): void {
@@ -86,17 +102,42 @@ export class QuartoRunner {
 		const { binding, request } = this.work;
 		const file = `./${basename(binding.path)}`;
 		try {
-			if (!(await matches(binding, request.digest)))
-				return this.failure("STALE_INPUT");
+			if (!(await this.current())) return this.failure("STALE_INPUT");
 			const data = await this.invoke(["inspect", file], "inspect");
-			if (this.aborted || data.exit !== 0) return this.failure("QUARTO_FAILED");
-			const options = formats(data.stdout, binding);
-			if (!options.length) return this.failure("UNSUPPORTED");
-			if (!(await matches(binding, request.digest)))
-				return this.failure("STALE_INPUT");
-			if (request.kind === "inspect")
-				return { phase: "done", formats: options.map((item) => item.target) };
-			const option = options.find((f) => f.target.key === request.format);
+			if (!(await this.current())) return this.failure("STALE_INPUT");
+			if (data.exit !== 0) return this.failure("QUARTO_FAILED");
+			const { available, unavailable } = formats(data.stdout, binding);
+			const choices = [];
+			for (const f of available) {
+				if (await this.checks.destinationAllowed(f.file, binding.root))
+					choices.push(f);
+				else
+					unavailable.push({
+						key: f.target.key,
+						configured: f.target.configured,
+						reason: "destination",
+					});
+				if (this.aborted) return this.failure(this.aborted);
+			}
+			if (request.kind === "inspect") {
+				if (!(await this.current())) return this.failure("STALE_INPUT");
+				return {
+					phase: "done",
+					formats: choices.map((f) => f.target),
+					unavailable,
+				};
+			}
+			const option =
+				request.kind === "preview" && !request.format
+					? choices.find((f) => f.target.base === "html")
+					: choices.find((f) => f.target.key === request.format);
+			if (
+				!option &&
+				unavailable.some(
+					(f) => f.key === request.format && f.reason === "destination",
+				)
+			)
+				return this.failure("OUTPUT_UNVERIFIED");
 			if (
 				!option ||
 				(request.kind === "preview" && option.target.base !== "html")
@@ -113,16 +154,32 @@ export class QuartoRunner {
 					"--timeout",
 					"120",
 				);
+			// A save can race destination checks while this worker holds the job lock.
+			if (!(await this.current())) return this.failure("STALE_INPUT");
 			const { exit } = await this.invoke(args, request.kind);
-			if (this.aborted || exit !== 0) return this.failure("QUARTO_FAILED");
-			if (!(await matches(binding, request.digest)))
-				return this.failure("STALE_INPUT");
+			if (!(await this.current())) return this.failure("STALE_INPUT");
+			if (exit !== 0) return this.failure("QUARTO_FAILED");
 			if (request.kind === "preview")
-				return { phase: "stopped", log: this.log };
-			if (!(await verify(option.file, binding.root, before)))
-				return this.failure("OUTPUT_UNVERIFIED");
-			return { phase: "done", output: option.file, log: this.log };
+				return {
+					phase: "stopped",
+					log: this.log,
+					logTruncated: this.logTruncated,
+				};
+			const valid =
+				reportedOutput(this.log, binding.path, option.file) &&
+				(await this.checks.verify(option.file, binding.root, before));
+			// Word verification may wait for a child process. Never publish a
+			// result if the input changed or a stop arrived during that wait.
+			if (!(await this.current())) return this.failure("STALE_INPUT");
+			if (!valid) return this.failure("OUTPUT_UNVERIFIED");
+			return {
+				phase: "done",
+				output: option.file,
+				log: this.log,
+				logTruncated: this.logTruncated,
+			};
 		} catch (error) {
+			if (!(await this.current())) return this.failure("STALE_INPUT");
 			if (!this.aborted)
 				this.append(
 					error instanceof Error && "code" in error && error.code === "ENOENT"
@@ -133,6 +190,12 @@ export class QuartoRunner {
 		}
 	}
 
+	private async current(): Promise<boolean> {
+		const { binding, request } = this.work;
+		return (
+			!this.aborted && (await matches(binding, request.digest)) && !this.aborted
+		);
+	}
 	private stopActiveGroup(): void {
 		if (this.active?.pid && !this.stopping) {
 			this.stopping = stopGroup(this.active.pid).catch(() => {
@@ -145,10 +208,13 @@ export class QuartoRunner {
 			phase: this.aborted === "STOPPED" ? "stopped" : "failed",
 			error: this.aborted ?? error,
 			log: this.log,
+			logTruncated: this.logTruncated,
 		};
 	}
 	private append(data: string): void {
-		this.log = stripVTControlCharacters(this.log + data).slice(-8192);
+		const combined = stripVTControlCharacters(this.log + data);
+		if (combined.length > 8192) this.logTruncated = true;
+		this.log = combined.slice(-8192).toWellFormed();
 	}
 	private async invoke(
 		args: string[],
@@ -187,7 +253,12 @@ export class QuartoRunner {
 						}
 						if (proc.exitCode === null && !this.aborted) {
 							preview = true;
-							this.notify({ phase: "ready", url: link, log: this.log });
+							this.notify({
+								phase: "ready",
+								url: link,
+								log: this.log,
+								logTruncated: this.logTruncated,
+							});
 						}
 						return;
 					}

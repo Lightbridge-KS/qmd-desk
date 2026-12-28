@@ -11,19 +11,19 @@ read_when:
 
 ## Now
 
-**29 December 2026 · M2 implemented.** M0 passed the [Desktop trial](#m0-installed-file-tab). The local build uses one source buffer and a temporary recovery copy within the running conversation process.
+**29 December 2026 · M3 implemented.** M0 passed the [Desktop trial](#m0-installed-file-tab). The local build uses one source buffer and a temporary recovery copy within the running conversation process.
 
 ## Next
 
-Complete target selection, diagnostics, output verification and preview management in M3. Record automated and installed results separately.
+Implement Visual editing in M4. Verify editing, protected source ranges, mode switches, undo and keyboard access. Keep installed checks separate.
 
 ## Milestones
 
 - [x] **Design baseline** · Surface, blueprint, approved behavior, local MIT license and repository exclusions.
 - [x] **M0 · Prove the installed file tab** — `648e80c` on 29 December 2026. [Acceptance evidence](#m0-installed-file-tab).
 - [x] **M1 · Source editing** — `74af243` · [Compact layout and Focus mode](#m1-compact-layout-and-focus-mode), syntax highlighting, folding, conflict handling and draft recovery. Installed layout check pending.
-- [x] **M2 · Agent review** — [Scope previews, reference navigation and protected proposals](#m2-scoped-agent-review). Installed checks for added scopes pending.
-- [ ] **M3 · Render and preview** — Resolve custom targets, verify HTML, Word and PDF, show actionable diagnostics and prove cancellation and process cleanup.
+- [x] **M2 · Agent review** — `4840242` · [Scope previews, reference navigation and protected proposals](#m2-scoped-agent-review). Installed checks for added scopes pending.
+- [x] **M3 · Render and preview** — [Output choices, cancellation, preview and diagnostics](#m3-render-and-preview). Installed checks for the new controls pending.
 - [ ] **M4 · Visual editing** — Add **Aa** and [selection formatting](../design/01-surface-architecture.md#compact-layout). Edit prose and simple cells in place. Preserve hidden syntax, Thai composition, equations and unsupported blocks across modes.
 - [ ] **M5 · Public distribution readiness** — Verify a clean build and install, accessible narrow and wide layouts, public documentation, third-party notices and publication to the public MIT repository.
 
@@ -137,6 +137,22 @@ After isolated installation tests, a temporary signed-in installation was author
 A second review covered blank-separated table cells, indented fences, balanced link destinations, inline probability and statistical comparisons. A lost job status is distinct from a refused start. A clean-build test caught an intermittent Chromium caret reset to line 1 after the sharing dialog. The editor now reconciles that focus change with the original passage. Two sets of 60 keyboard and pointer trials kept the expected caret. The regression test checks typed text on return and after a deliberate first-line click.
 
 **Review deviation.** Eight correction rounds exceeded the planned three. New Pandoc examples exposed gaps in reference matching, table containment and passage permissions. An inline tag can span a pipe, blank line or indented row. A backtick, dollar sign, comment or fence inside a quoted attribute can look like a new block. The scanner now uses the complete tag in its original context, excludes code examples, checks standalone reference tokens and ignores apparent headings and labels inside an attribute. Current block rejects a paragraph split inside a tag at either end. Regression tests keep real references after complete tags and comparisons like `p<q.` visible. The grammar covers a conservative subset of Pandoc Markdown.
+
+## M3 render and preview
+
+- [x] Resolve the exact configured and plain targets. Explain unavailable choices. Test default selection after a change in configuration.
+- [x] Keep local diagnostic details separate from the summary for Codex. Map a failure to source only with matching evidence.
+- [x] Run HTML, custom and plain Word, PDF and Web Preview through the packaged server. Check stale inputs, cancellation, ownership and cleanup.
+- [x] Check the packaged UI and clean install. Verify keyboard access and explicit trust.
+- [ ] Repeat target selection, diagnostics and the browser handoff in an installed Desktop tab.
+
+**Automated checks · 29 December 2026.** All 102 tests passed (46 core and package, 44 Chromium, seven live and five format tests). Both isolated CLI versions loaded identical UI bytes. A frozen clean build matched the bundles and notices. The bundled app server restored a synthetic draft in Chromium.
+
+**Outputs.** Quarto produced a PDF with searchable title text, custom Word with a table of contents, plain Word without one and renamed HTML in a project output folder. A document-wide or project-wide `output-file` can carry over to an extra writer. Tests cover the appended extension and a rejected destination. Chromium exercised keyboard choice, missing targets, the last successful format and manual fallback. Web Preview used the configured HTML extension. Cancellation ended a live R process before it wrote the completion marker, released the input lock and allowed the next inspection.
+
+**Diagnostics.** A real R failure linked to the matching chunk in the same revision. A stale revision excluded the location. A simulated summary exposed a diagnostic code without the trace or paths. A bare log line, changed input or mismatched file cannot prove a new result.
+
+**Review checks.** Tests interrupted destination discovery and Word verification. An intervening disk edit now prevents launch or withholds the new link. Cancel suppresses a result already in transit. The format menu keeps unavailable extra writers under **Other formats**. A clipped log cannot supply a source target. The [installed output procedure](../tests/m0-desktop.md#installed-output-checks) uses a retained copy of the same journal project as the automatic checks.
 
 ## Evidence before M0
 

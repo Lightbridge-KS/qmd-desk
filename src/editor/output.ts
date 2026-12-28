@@ -1,3 +1,4 @@
+import { advice, type Diagnostic, diagnose } from "../core/diagnostics.ts";
 import type { DocumentSession } from "../core/session.ts";
 import {
 	type Failure,
@@ -57,13 +58,17 @@ export class OutputControls {
 	private preparing = false;
 	private permit?: string;
 	private last?: Target;
-	private result?: { state: State; revision: number };
+	private result?: { state: State; revision: number; diagnostic?: Diagnostic };
+	private file = "";
+	private readonly go: (line: number) => void;
 	private readonly toolbar: Toolbar;
 	constructor(
 		session: DocumentSession,
 		host: DesktopAdapter,
 		toolbar: Toolbar,
+		go: (line: number) => void,
 	) {
+		this.go = go;
 		this.toolbar = toolbar;
 		this.session = session;
 		this.host = host;
@@ -75,13 +80,7 @@ export class OutputControls {
 			this.result = undefined;
 			this.update();
 		});
-		handle(button("log"), () =>
-			show(
-				"Quarto log",
-				make("p", "Local output. Review it before sharing."),
-				make("pre", this.result?.state.log ?? "No log available."),
-			),
-		);
+		handle(button("log"), () => this.showLog());
 		handle(button("showUrl"), () => {
 			const result = this.result;
 			if (!result?.state.url || this.stale(result.revision)) return;
@@ -111,7 +110,7 @@ export class OutputControls {
 		text("format", this.last?.key ?? "");
 		button("render").title = this.last
 			? `Render · ${this.last.key}`
-			: "Render the first supported format after inspection";
+			: "Render the first supported document format or show other formats";
 		const refresh = result?.state.phase === "ready";
 		text("previewLabel", refresh ? "Refresh" : "Web Preview");
 		button("preview").ariaLabel = refresh ? "Refresh preview" : "Web Preview";
@@ -150,7 +149,7 @@ export class OutputControls {
 										: `Created ${state.output?.split("/").at(-1)}`
 								: action,
 		);
-		button("log").hidden = !state?.log;
+		button("log").hidden = !state?.log && state?.phase !== "failed";
 		button("openResult").hidden = !state?.output && !ready;
 		button("openResult").disabled = !!stale || !!active?.stop;
 		button("showUrl").hidden = !ready || !state?.url;
@@ -245,6 +244,7 @@ export class OutputControls {
 				note("Focus changed. Request the output action again when ready.");
 				return;
 			}
+			this.file = scope.file;
 			if (this.permit !== scope.permit) {
 				confirmAction(
 					"Trust this project?",
@@ -271,10 +271,88 @@ export class OutputControls {
 			this.update();
 		}
 	}
+	private showLog(): void {
+		const r = this.result;
+		if (!r) return;
+		const nodes: HTMLElement[] = [
+			make("p", "Local output. Check it for private details before sharing."),
+		];
+		if (r.state.logTruncated)
+			nodes.push(
+				make(
+					"p",
+					"Only the end of this log is available. Source navigation needs a complete log.",
+				),
+			);
+		const d = r.diagnostic;
+		if (d) nodes.push(make("p", advice[d.code]));
+		const chunk = d?.chunk;
+		if (chunk && !this.stale(r.revision)) {
+			nodes.push(
+				choice(`Go to ${chunk.id} · Line ${chunk.line}`, () => {
+					if (this.result !== r || this.stale(r.revision)) {
+						note(messages.STALE_INPUT);
+						return;
+					}
+					this.go(chunk.line);
+				}),
+			);
+		}
+		nodes.push(
+			make(
+				"pre",
+				r.state.log ||
+					(r.state.error
+						? `${r.state.error} · No log available.`
+						: "No log available."),
+			),
+		);
+		show("Quarto log", ...nodes);
+	}
+	private offerFormats(state: State, revision: number): void {
+		const items: HTMLElement[] = [];
+		const add = (t: Target) => {
+			const item = choice(`${label[t.base]} · ${t.key}`, () => {
+				if (this.stale(revision)) {
+					note(messages.STALE_INPUT);
+					return;
+				}
+				return this.run("render", revision, t);
+			});
+			if (t.key === this.last?.key) {
+				item.classList.add("check");
+				item.setAttribute("aria-pressed", "true");
+			}
+			items.push(item);
+		};
+		const reasons = {
+			format: "Unsupported format",
+			project: "Unsupported project",
+			destination: "Unverified destination",
+		};
+		for (const configured of [true, false]) {
+			const choices =
+				state.formats?.filter((t) => t.configured === configured) ?? [];
+			const disabled =
+				state.unavailable?.filter((t) => t.configured === configured) ?? [];
+			if (!configured && !choices.length && !disabled.length) continue;
+			if (!configured) items.push(make("hr"));
+			items.push(make("p", configured ? "Document formats" : "Other formats"));
+			for (const choice of choices) add(choice);
+			for (const item of disabled) {
+				items.push(
+					make("p", `${item.key} · ${reasons[item.reason]}`, "unavailable"),
+				);
+			}
+		}
+		if (!state.formats?.length)
+			items.push(make("p", "No supported format is available."));
+		this.toolbar.menu("targets", "Render format", ...items);
+	}
 	private async run(
 		action: Action,
 		revision: number,
-		key?: string,
+		selected?: Target,
 	): Promise<void> {
 		if (
 			this.active ||
@@ -289,17 +367,12 @@ export class OutputControls {
 		this.update();
 		const uninterrupted = this.toolbar.trackInteraction();
 		const kind =
-			action === "menu" || (action === "render" && !key && !this.last)
+			action === "menu" || (action === "render" && !selected)
 				? "inspect"
 				: action === "preview"
 					? "preview"
 					: "render";
-		const format =
-			kind === "inspect"
-				? undefined
-				: kind === "preview"
-					? "html"
-					: (key ?? this.last?.key);
+		const format = selected?.key;
 		try {
 			const hash = await digest(this.session.base.source);
 			if (this.stale(revision)) return;
@@ -329,38 +402,22 @@ export class OutputControls {
 					return;
 				}
 				const choices = state.formats;
-				if (action === "render" && choices[0]) {
-					await this.run("render", revision, choices[0].key);
+				this.last = choices.find((item) => item.key === this.last?.key);
+				const next = this.last ?? choices.find((item) => item.configured);
+				if (action === "render" && next) {
+					await this.run("render", revision, next);
 					return;
 				}
 				if (!uninterrupted()) {
 					note("Focus changed. Choose Render formats again when ready.");
 					return;
 				}
-				this.toolbar.menu(
-					"targets",
-					"Render format",
-					make("p", "Choose the exact Quarto target for this run."),
-					...choices.map((t) =>
-						choice(`${label[t.base]} · ${t.key}`, () => {
-							if (this.stale(revision)) {
-								note(messages.STALE_INPUT);
-								return;
-							}
-							return this.run("render", revision, t.key);
-						}),
-					),
-				);
+				this.offerFormats(state, revision);
 			}
-			if (state.output && format) {
-				const base = state.output.endsWith(".docx")
-					? "docx"
-					: state.output.endsWith(".pdf")
-						? "pdf"
-						: "html";
-				this.last = { key: format, base };
-			}
-			if (state.error === "UNSUPPORTED") this.last = undefined;
+			if (state.phase === "done" && state.output && selected)
+				this.last = selected;
+			if (kind === "render" && state.error === "UNSUPPORTED")
+				this.last = undefined;
 		} catch {
 			note(
 				"Lost contact with the job. The owner lease limits unattended execution.",
@@ -379,14 +436,20 @@ export class OutputControls {
 	): Promise<State | undefined> {
 		let state = first;
 		while (!this.session.closed) {
-			// Inspection may have finished before the server received Cancel.
-			// The author still cancelled the follow-on menu or render.
-			if (
-				this.active?.stop &&
-				this.active.kind === "inspect" &&
-				state.phase === "done"
-			)
+			// A completion may already be in flight when the author clicks
+			// Cancel. Suppress both the follow-on action and any result link.
+			if (this.active?.stop && state.phase === "done")
 				state = { jobId: state.jobId, phase: "stopped" };
+			const diagnostic =
+				state.error === "QUARTO_FAILED"
+					? diagnose(
+							state.log ?? "",
+							this.file,
+							this.stale(revision) || state.logTruncated
+								? undefined
+								: this.session.review.manuscript,
+						)
+					: undefined;
 			if (
 				(state.jobId !== this.result?.state.jobId ||
 					state.phase !== this.result.state.phase) &&
@@ -397,9 +460,10 @@ export class OutputControls {
 					phase: state.phase,
 					revision,
 					error: state.error,
+					diagnostic,
 				});
 			}
-			this.result = { state, revision };
+			this.result = { state, revision, diagnostic };
 			this.update();
 			if (terminal(state.phase)) {
 				this.active = undefined;

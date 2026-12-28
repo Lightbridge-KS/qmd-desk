@@ -292,6 +292,7 @@ export class Toolbar {
 			const options = Array.from(
 				this.popup.querySelectorAll<HTMLButtonElement>("button:enabled"),
 			);
+			if (!options.length) return;
 			const current = options.indexOf(target as HTMLButtonElement);
 			const next =
 				e.key === "Home"

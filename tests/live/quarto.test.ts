@@ -1,10 +1,9 @@
 import { strict as assert } from "node:assert";
-import { execFileSync } from "node:child_process";
-import { appendFile, readdir, readFile } from "node:fs/promises";
+import { appendFile, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
-import { connect, fixture } from "../client.ts";
+import { connect, fixture, rLibraries } from "../client.ts";
 
 async function closed(home: string, url: string) {
 	for (let i = 0; i < 55; i++) {
@@ -47,12 +46,7 @@ test("real trusted output on a relocated path with spaces and Thai", async (t) =
 
 test("single execution, independent owners, stale source and graceful stop", async (t) => {
 	const f = await fixture(t, "counter");
-	// Preserve the installed engines while isolating all writable home directories.
-	const R_LIBS = execFileSync(
-		"Rscript",
-		["--vanilla", "-e", "cat(paste(.libPaths(),collapse=.Platform$path.sep))"],
-		{ encoding: "utf8" },
-	);
+	const R_LIBS = rLibraries();
 	const a = await connect(t, f, { R_LIBS });
 	const b = await connect(t, f);
 	const count = async () =>
@@ -115,4 +109,57 @@ test("an abandoned tab loses its preview even if the server stays open", {
 	} finally {
 		await p.poll(id, "stop").catch(() => undefined);
 	}
+});
+
+test("Cancel stops an executing R render and frees the same input for another job", {
+	timeout: 55000,
+}, async (t) => {
+	const f = await fixture(t);
+	const source = [
+		"---",
+		"format: html",
+		"---",
+		"",
+		"# Cancellation",
+		"",
+		"\x60\x60\x60{r}",
+		"#| label: slow",
+		'writeLines(as.character(Sys.getpid()),"started.pid")',
+		"Sys.sleep(25)",
+		'writeLines("finished","finished.txt")',
+		"\x60\x60\x60",
+		"",
+	].join("\n");
+	await writeFile(f.path, source);
+	const p = await connect(t, f, { R_LIBS: rLibraries() });
+	const job = await p.start("render", "html");
+	let pid = 0;
+	try {
+		for (let i = 0; !pid && i < 150; i++) {
+			const state = await p.poll(job);
+			assert(
+				["starting", "running"].includes(state.phase),
+				JSON.stringify(state),
+			);
+			pid = Number(
+				await readFile(join(f.dir, "started.pid"), "utf8").catch(() => "0"),
+			);
+			if (!pid) await wait(100);
+		}
+		assert(Number.isSafeInteger(pid) && pid > 1);
+		process.kill(pid, 0);
+	} finally {
+		const stopped = await p.finish(job, true);
+		assert.equal(stopped.phase, "stopped", JSON.stringify(stopped));
+		assert(!stopped.output && !stopped.url);
+	}
+	assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
+	assert.deepEqual(await readdir(join(f.home, ".qmd-desk-locks")), []);
+	assert(
+		!(await readdir(f.dir)).some(
+			(x) => x === "finished.txt" || x === "article.html",
+		),
+	);
+	assert.equal((await p.finish(await p.start("inspect"))).phase, "done");
+	assert.equal(await readFile(f.path, "utf8"), source);
 });

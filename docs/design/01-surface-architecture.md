@@ -66,7 +66,7 @@ Desktop supplies the file tab, navigation and output viewers. QMD Desk adds **on
 | Conversation | The expanded tab offers `qmd_context`, `qmd_propose` and `qmd_reveal`. An attached passage stays visible to the author. |
 | Local service | Serve the packaged UI over MCP and manage inspection and output jobs. Only Quarto preview needs a local HTTP listener. |
 
-**Narrow panels.** Shorten labels, then use icons with accessible names and tooltips. Move **Text formatting**, **Toggle outline** and finally **Hide toolbar now** into More actions as space runs out. Source, Visual, Save, both parts of Render, Web Preview and More actions stay on one row. The format menu and Render tooltip always identify the exact target.
+**Narrow panels.** Shorten labels, then use icons with accessible names and tooltips. Move **Text formatting**, **Toggle outline** and finally **Hide toolbar now** into More actions as space runs out. Source, Visual, Save, both parts of Render, Web Preview and More actions stay on one row. The menu shows the exact keys. The Render tooltip names the last success if one exists. Before a known success, it explains how inspection selects the target.
 
 ```mermaid
 flowchart TD
@@ -142,18 +142,18 @@ sequenceDiagram
 
 | Menu item | Argument in the example | Meaning |
 | --- | --- | --- |
-| Word · Journal | `--to journal-docx` | Use the configured template, filename and table of contents |
-| HTML | `--to html` | Make a saved web document |
-| PDF | `--to pdf` | Use the configured PDF engine |
-| Other formats → Word · Plain | `--to docx` | Request the standard Word writer explicitly |
+| Word · journal-docx | `--to journal-docx` | Use the configured template, filename and table of contents |
+| HTML · html | `--to html` | Make a saved web document |
+| PDF · pdf | `--to pdf` | Use the configured PDF engine |
+| Other formats → Word · docx | `--to docx` | Request the standard Word writer explicitly |
 
-For the first row run [`quarto render`](https://quarto.org/docs/cli/render.html) with `./methods.qmd --to journal-docx`. Never replace a custom target with its base format or rewrite YAML for a one-off choice. Keep unsupported formats visible with an explanation.
+For the first row run [`quarto render`](https://quarto.org/docs/cli/render.html) with `./methods.qmd --to journal-docx`. Never replace a custom target with its base format or rewrite YAML for a one-off choice. Group configured keys under **Document formats** and extra built-in writers under **Other formats**. Show why a target is unavailable. Without a previous success or a supported configured target, **Render** opens the menu and waits for a choice.
 
-With unsaved changes, offer **Save & Render** or **Cancel**. Start only if that snapshot saved and still matches. Show progress and a cancel action while the author continues editing. Verify the newly produced file, including project output directories and renamed outputs. Offer [Open output](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#opening-local-files) when supported, otherwise show the verified location. The host selects the viewer. If the output is uncertain, show the log. Never link an old file as a new result.
+With unsaved changes, offer **Save & Render** or **Cancel**. Start only if that snapshot saved and still matches. Show progress and a cancel action while the author continues editing. Verify the newly produced file, including project output directories and renamed outputs. Offer [Open output](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#opening-local-files) when supported, otherwise show the verified location. The host selects the viewer. If the result is uncertain, withhold the link and offer **Show log**. A log can include private paths or output from a chunk. Retain only its final 8,192 UTF-16 units and keep it out of the agent tools. Suggest a local check for recognizable Quarto, YAML, R, Jupyter and TeX failures. Offer **Go to** only for a complete log with an unambiguous knitr line range and label in this file at the same revision.
 
 ### Read the finished page
 
-**Web Preview** follows the same save rule. Start [Quarto preview](https://quarto.org/docs/cli/preview.html) on loopback with a supported HTML target, `--no-browser`, `--no-watch-inputs` and an idle timeout. Show the actual validated URL in a separate browser surface. Keep a clickable link if the host cannot open it. Keep rendered scripts outside the editor.
+**Web Preview** follows the same save rule. Start [Quarto preview](https://quarto.org/docs/cli/preview.html) on loopback with a supported HTML target, `--no-browser`, `--no-watch-inputs` and an idle timeout. Prefer the first supported configured HTML key, then plain HTML. Offer the validated address for a separate browser surface. Keep rendered scripts outside the editor.
 
 **Open preview** asks Desktop to open the validated URL. **Show URL** keeps the address available for a manual browser handoff. Mark the page **Out of date** after edits. **Refresh preview** confirms any required Save before stopping the old process and starting another. A browser reload alone can show old output. **Stop**, cancellation, tab disposal and server shutdown should release owned processes. Bound orphan lifetime independently of tab-close notifications.
 
@@ -246,7 +246,7 @@ For example, select `We used a value of **10 events per predictor** [@demo].` Co
 
 **Scope preview.** The author chooses one scope in **Ask Codex → Share from**. The footer’s **Shared** action shows the current grant and ends it on request. The context tool returns only the active grant for the requested scope. Status shows the active scope and pending proposal ID without manuscript text. A draft prepared with live tools also enables that scope.
 
-Limit selections and current blocks to 1,200 UTF-16 units of LF text. Show the containing heading and up to eight local cross-reference locations alongside the preview. Do not share the other blocks. A current block is a paragraph or a complete fenced chunk. Only an eligible single line of prose supports proposals. A chunk, a multiline block and an outline supply navigation and context only. An outline contains the first 24 recognized headings and labels, with a truncation flag. Limit each title to 100 Unicode code points. A job summary reports the action, phase, error code if present and whether the live revision differs. It follows the latest accepted job, including a running job. A phase change ends the grant. A refused start keeps the previous summary. Show a source target only for a verified location in the same revision.
+Limit selections and current blocks to 1,200 UTF-16 units of LF text. Show the containing heading and up to eight local cross-reference locations alongside the preview. Do not share the other blocks. A current block is a paragraph or a complete fenced chunk. Only an eligible single line of prose supports proposals. A chunk, a multiline block and an outline supply navigation and context only. An outline contains the first 24 recognized headings and labels, with a truncation flag. Limit each title to 100 Unicode code points. A job summary reports the action, phase, error code if present and whether the live revision differs. It follows the latest accepted job, including a running job. A phase change ends the grant. A refused start keeps the previous summary. For a recognized failure, add its diagnostic code. Include a matching chunk label and navigation handle only for the same revision. A later edit leaves just the code and stale status.
 
 **Proposal checks (amended) · [D3](../structure/01-codebase-blueprint.md#d3-passage-permission).** Block unauthorized changes to protected values with `PROTECTED_CHANGE`. Only the author’s passage-specific switch can grant permission. Neither the replacement nor the agent’s reason confers it.
 

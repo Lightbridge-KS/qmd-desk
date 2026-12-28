@@ -1,0 +1,7 @@
+title: Journal
+version: 1.0.0
+contributes:
+  formats:
+    docx:
+      toc: true
+      number-sections: true

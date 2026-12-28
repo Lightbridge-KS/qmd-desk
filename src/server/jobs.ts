@@ -56,7 +56,10 @@ export class JobCoordinator {
 			grant.binding.root !== binding.root
 		)
 			return { error: "TRUST_REQUIRED" };
-		if ((request.kind === "inspect") !== !request.format)
+		if (
+			(request.kind === "inspect" && request.format) ||
+			(request.kind === "render" && !request.format)
+		)
 			return { error: "UNSUPPORTED" };
 		for (const entry of this.jobs.values()) {
 			if (

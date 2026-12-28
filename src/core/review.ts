@@ -1,4 +1,5 @@
 import type { Failure, Start, State } from "../protocol/jobs.ts";
+import type { Diagnostic } from "./diagnostics.ts";
 import { type Landmark, Manuscript } from "./manuscript.ts";
 import type { SourceBuffer, Span } from "./source.ts";
 import { checkChange, proseLine, values } from "./structure.ts";
@@ -9,6 +10,7 @@ export type JobEvidence = {
 	kind: Start["kind"];
 	phase: State["phase"];
 	error?: Failure;
+	diagnostic?: Diagnostic;
 };
 type Location = { kind: Landmark["kind"]; line: number; target: string };
 type Details = {
@@ -25,6 +27,11 @@ type Details = {
 		phase: JobEvidence["phase"];
 		error?: Failure;
 		outOfDate: boolean;
+		diagnostic?: {
+			code: Diagnostic["code"];
+			label?: string;
+			location?: Location;
+		};
 	};
 };
 // Only projected details and the reviewed passage cross the WebMCP boundary.
@@ -132,10 +139,19 @@ export class Review {
 				error: j.error,
 				outOfDate: j.revision !== t.revision,
 			};
+			const diagnostic = j.diagnostic;
+			const chunk = details.job.outOfDate ? undefined : diagnostic?.chunk;
+			if (diagnostic)
+				details.job.diagnostic = {
+					code: diagnostic.code,
+					...(chunk ? { label: chunk.id, location: locate(chunk) } : {}),
+				};
 			t.source = [
 				j.kind,
 				j.phase,
 				j.error,
+				diagnostic?.code,
+				chunk ? `Chunk ${chunk.id} at line ${chunk.line}` : "",
 				details.job.outOfDate ? "Out of date" : "",
 			]
 				.filter(Boolean)

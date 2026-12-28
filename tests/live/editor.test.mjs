@@ -1,12 +1,12 @@
 // Simulate only Desktop's iframe bridge and its trusted file binding.
 // Use the packaged UI and server, real Quarto and an active Chromium preview.
 import { strict as assert } from "node:assert";
-import { readdir, readFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
 import { mount, source } from "../browser.mjs";
-import { connect, fixture } from "../client.ts";
+import { connect, fixture, rLibraries } from "../client.ts";
 
 test("format menu, verified output and teardown with a connected preview browser", {
 	timeout: 80000,
@@ -108,4 +108,49 @@ test("format menu, verified output and teardown with a connected preview browser
 	for (let i = 0; i < 60 && (await readdir(locks)).length; i++) await wait(150);
 	assert.deepEqual(await readdir(locks), []);
 	await assert.rejects(fetch(current, { signal: AbortSignal.timeout(1200) }));
+});
+
+test("a real knitr failure maps to its chunk without sharing the trace", {
+	timeout: 60000,
+}, async (t) => {
+	const f = await fixture(t);
+	const broken = [
+		"---",
+		"title: Failure",
+		"format: html",
+		"---",
+		"",
+		"## Results",
+		"",
+		"\x60\x60\x60{r}",
+		"#| label: fig-power",
+		'stop("private example")',
+		"\x60\x60\x60",
+		"",
+	].join("\n");
+	await writeFile(f.path, broken);
+	const local = await connect(t, f, { R_LIBS: rLibraries() });
+	const { click, frame, page, tool } = await mount(t, {
+		source: broken,
+		job: (p) => local.call(p.name, p.arguments),
+	});
+	page.setDefaultTimeout(30000);
+	await click("Render");
+	await click("Trust and continue");
+	await frame.getByText(/could not complete/).waitFor();
+	await click("Show log");
+	const dialog = frame.getByRole("dialog");
+	assert((await dialog.innerText()).includes("private example"));
+	await click("Go to fig-power · Line 9");
+	await frame.getByText(/Ln 9/).waitFor();
+	await click("More actions");
+	await click("Ask Codex");
+	await frame.getByLabel("Share from").selectOption("last_job");
+	assert(!(await dialog.innerText()).includes("private example"));
+	await click("Share job summary");
+	const data = await tool("qmd_context", { scope: "last_job" });
+	assert.equal(data.job.diagnostic.location.line, 9);
+	assert(!/private example|stop\(|\.qmd|\.log/.test(JSON.stringify(data)));
+	assert.equal(await readFile(f.path, "utf8"), broken);
+	assert.deepEqual(await readdir(join(f.home, ".qmd-desk-locks")), []);
 });

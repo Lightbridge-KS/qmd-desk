@@ -20,13 +20,31 @@ Run from the repository root after `pnpm install --frozen-lockfile`. Run `pnpm d
 | `pnpm dry` | Biome, TypeScript, import boundaries, portable build, core tests and a relocated stdio server with synthetic host metadata |
 | `pnpm exec playwright install chromium` | Install the browser for the two suites below. This step can download a browser. |
 | `pnpm test:ui` | Real Chromium and the built editor. Simulated Desktop resource, WebMCP registration, writes, messages and downloads. Remount tests remove the iframe without teardown and call the packaged recovery service. Screenshots go to `test-results/`. |
-| `pnpm test:live` | Real Quarto, R, Chromium and packaged server on macOS. The host binding is simulated. The lease check waits just over one minute. |
-| `pnpm test:formats` | Additional real-PDF and project tests using an installed TeX distribution, `pdftotext` and `unzip`. Compares plain Word with a custom Word target and verifies a renamed HTML file. |
+| `pnpm test:live` | Real Quarto, R, Chromium and packaged server on macOS. The host binding is simulated. Check a failing knitr label, interrupt a running R render and verify process cleanup. The abandoned preview check waits just over one minute. |
+| `pnpm test:formats` | Additional real-PDF and project tests using an installed TeX distribution, `pdftotext` and `unzip`. Compare plain Word with a custom Word target, verify renamed HTML, reject unsupported formats and preview an HTML extension. |
 | `pnpm test:install` | An isolated CLI home, relocated checkout and cached plugin. Compares the installed HTML and checks recovery isolation, restore and removal across two ephemeral conversations in the same app server. Supply an optional executable name or path relative to the invocation directory. No model turn is sent. |
 | `pnpm audit` | Registry advisory check. Requires network access. |
 | `prek validate-config .pre-commit-config.yaml` | Validate the optional pre-commit checks. Local execution also needs `gitleaks`. |
 
-For live output, make `quarto`, `Rscript`, knitr, rmarkdown and the standard macOS `/usr/sbin/lsof` available. The test discovers the installed R libraries before isolating the writable home. The ordinary HTML and Word tests need no TeX. No test installs packages in the article or modifies a real Codex profile.
+For live output, make `quarto`, `Rscript`, knitr, rmarkdown and the standard macOS `/usr/sbin/lsof` and `/usr/bin/unzip` available. The test discovers the installed R libraries before isolating the writable home. The ordinary HTML and Word tests need no TeX. No test installs packages in the article or modifies a real Codex profile.
+
+## Installed output checks
+
+Use the same installation as the [native trial](#native-trial), before cleanup. From the repository root make a fresh copy of the [journal project](../../tests/fixtures/journal/study/article.qmd). The [automated format tests](../../tests/live/formats.ts) use separate copies and delete them on exit.
+
+```sh
+mkdir -p _playground
+outputs=$(mktemp -d "_playground/$(date +%F)_outputs.XXXXXX")
+mkdir -p "$outputs/outputs"
+cp -R tests/fixtures/journal "$outputs/outputs/journal"
+cp tests/fixtures/counter.qmd "$outputs/outputs/failure.qmd"
+cp tests/fixtures/counter.qmd "$outputs/outputs/counter.qmd"
+printf '%s\n' "$outputs/outputs/journal/study/article.qmd" "$outputs/outputs/failure.qmd" "$outputs/outputs/counter.qmd"
+```
+
+1. Open the printed journal article in a fresh conversation. Check **Render formats** before trusting the project. Cancel. Confirm that no output appears. Trust this synthetic project and compare **Word · journal-docx** with **Word · docx**. Expect `out/study/for-review.docx` with a table of contents and `out/study/article.docx` without one. Remove the `journal-docx` entry and its nested `output-file` from the copy in Source. Save and reopen the format menu. The old choice should disappear.
+2. In `failure.qmd`, keep `#| label: counter` and replace both R statements with `stop("test failure")`. Render, then use **Show log**. When knitr supplies a complete matching range, check **Go to** and the **Last job** sharing preview. The shared preview must omit the log and path. Edit the article and confirm the old location is unavailable.
+3. In the fresh `counter.qmd`, check **Web Preview**, **Open preview** and **Show URL**. Record where the page opens. Edit, refresh and stop. Confirm one execution on preview and one more on refresh. Reloading the page should add none. Check listener cleanup as in the native trial.
 
 ## Native trial
 

@@ -71,7 +71,19 @@ export class Shell {
 			recovery.initial,
 		);
 		this.toolbar = new Toolbar(buffer);
-		this.output = new OutputControls(this.session, host, this.toolbar);
+		this.output = new OutputControls(
+			this.session,
+			host,
+			this.toolbar,
+			(line) => {
+				if (buffer.composing()) {
+					note(saves.BUSY);
+					return;
+				}
+				this.mode(false);
+				buffer.go(line);
+			},
+		);
 		this.unregister = registerTools(this.session, () => this.update());
 		this.sharing = new Sharing(this.session, host, !!this.unregister, () =>
 			this.update(),

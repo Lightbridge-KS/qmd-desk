@@ -29,7 +29,14 @@ export const errorCode = z.enum([
 export const target = z.strictObject({
 	key: formatKey,
 	base: z.enum(["html", "pdf", "docx"]),
+	configured: z.boolean().default(true),
 });
+export const unavailable = z.strictObject({
+	configured: z.boolean(),
+	key: z.string().max(100),
+	reason: z.enum(["project", "format", "destination"]),
+});
+export type Unavailable = z.infer<typeof unavailable>;
 export const failure = z.strictObject({
 	error: errorCode,
 	log: z.string().max(8192).optional(),
@@ -41,9 +48,11 @@ export const scopeReply = z.union([
 export const jobState = z.strictObject({
 	jobId: z.uuid(),
 	phase: z.enum(["starting", "running", "ready", "done", "failed", "stopped"]),
+	logTruncated: z.boolean().optional(),
 	log: z.string().max(8192).optional(),
 	error: errorCode.optional(),
 	formats: z.array(target).optional(),
+	unavailable: z.array(unavailable).optional(),
 	output: z.string().optional(),
 	url: z.url({ protocol: /^http$/, hostname: /^127\.0\.0\.1$/ }).optional(),
 });

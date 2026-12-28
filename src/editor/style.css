@@ -168,7 +168,6 @@ footer,
 }
 #name,
 #section,
-#jobText,
 #format,
 #closeHint {
 	min-width: 0;
@@ -267,6 +266,10 @@ footer,
 }
 #menu:focus-visible {
 	outline: 2px solid var(--blue);
+}
+#menu .unavailable {
+	overflow-wrap: anywhere;
+	line-height: 1.45;
 }
 #menu hr {
 	border: none;
@@ -424,6 +427,11 @@ footer {
 #conflict {
 	border-bottom: 1px solid var(--edge);
 	border-top: none;
+}
+#jobText {
+	max-height: 4.5em;
+	line-height: 1.45;
+	overflow: auto;
 }
 .bar span {
 	flex: 1;

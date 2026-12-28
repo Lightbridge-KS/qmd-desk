@@ -1,0 +1,13 @@
+---
+title: "Field notes"
+format:
+  journal-docx:
+    output-file: for-review.docx
+  html:
+    output-file: for-web.html
+    html-math-method: mathml
+---
+
+## Methods
+
+A paragraph.

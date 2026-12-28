@@ -1,4 +1,5 @@
 import { strict as assert } from "node:assert";
+import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { cp, mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -14,6 +15,15 @@ import {
 	scopeReply,
 	terminal,
 } from "../src/protocol/jobs.ts";
+
+// Isolate writable home directories but locate the installed R packages.
+export function rLibraries(): string {
+	return execFileSync(
+		"Rscript",
+		["--vanilla", "-e", "cat(paste(.libPaths(),collapse=.Platform$path.sep))"],
+		{ encoding: "utf8" },
+	);
+}
 
 export async function fixture(
 	t: TestContext,

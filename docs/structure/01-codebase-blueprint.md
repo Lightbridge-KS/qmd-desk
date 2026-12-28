@@ -96,8 +96,9 @@ Paths start at the project root. Each row gives the first file to edit for a cha
 | `src/core/source.ts` | Original separators, byte order mark, source reconstruction and positions |
 | `src/core/structure.ts` | Shared line classification, single-line prose checks and recognized protected spans |
 | `src/core/manuscript.ts` | Live LF offsets, headings, labeled chunk options, local reference matches and bounded block selection |
+| `src/core/diagnostics.ts` | Recognizable local errors and the conditions for linking a unique knitr chunk to a source range |
 | `src/core/review.ts` | Scope grants, targets, permission checks, deduplication and proposal expiry |
-| `src/protocol/jobs.ts` | Validated job requests, outcomes, format choices, diagnostics and failure codes shared across runtimes |
+| `src/protocol/jobs.ts` | Validated job requests, outcomes, format choices, local log limits and failure codes shared across runtimes |
 | `src/protocol/recovery.ts` | Recovery request and reply shapes, including text limits |
 | `src/editor/main.ts` | Mount a file tab, connect the adapters and dispose them together |
 | `src/editor/shell.ts`, `controls.ts`, `index.html`, `style.css` | Document controls, review, status, conflict handling and dialogs |
@@ -274,8 +275,12 @@ Returning to the saved bytes clears the tab’s recovery copy. The tab retains t
 
 1. Check the file binding through `getResourcePath` on app-originated server calls. Malformed or missing metadata blocks execution. Resolve the local document and intended project root before granting session trust. Bind trust to that scope. Opening, editing, saving or reading agent context cannot start a process.
 2. After an explicit request and any required save, verify the requested revision is still current. Under the input lock, compare disk bytes with the saved digest. Inspect the trusted article and select an exact supported format key. Do not take a path, shell snippet or arbitrary flag list from a tool argument.
-3. `JobCoordinator` records the job ID, owner, input digest and format. `QuartoRunner` starts the command in the document directory with an argument array. Status, cancellation and stop require the matching owner and job. A late event from an earlier job cannot update the new one.
-4. Verify the reported output against the expected project destination and evidence of production by this run. A pre-existing file or a line of log text alone proves nothing. Check the input again. Report uncertainty if it changed during execution. Mark an otherwise valid result out of date after later edits.
+3. `JobCoordinator` records the job ID, path, owner and worker. The worker receives the saved digest and requested key. `QuartoRunner` starts the command in the document directory with an argument array. Status, cancellation and stop require the matching owner and job. A late event from an earlier job cannot update the new one.
+4. Verify the reported output against the expected project destination and evidence of production by this run. A pre-existing file or a line of log text alone proves nothing. Check cancellation and the input digest after destination discovery, just before launch and again after output verification. A detected change invalidates the result. These checks cannot make filesystem reads atomic with an external process. Mark an otherwise valid result out of date after later edits.
+
+**Output checks.** Support standalone articles and default document projects. Inspect again under the input lock. Use the exact key and the project-relative article directory under the output root, including a configured output filename. For an extra built-in writer, check the document-wide name and then the project name. Append the writer extension if the configured name lacks it. Require a canonical destination inside the project with no symlink or hard-linked file. Compare file identity, byte length and modification time before and after Quarto. Require a matching `Output created:` path and an HTML header, PDF header and terminator, or a Word container with its standard content types and document entry. These checks identify a likely new result. They cannot validate every page, detect all simultaneous writers or sandbox a trusted project. Quiet output or unusual templates can leave a result unverified.
+
+**Diagnostics.** Map the last job to a source chunk only for a single knitr range, the current file name or its recognized temporary name and one exact label with matching fence boundaries. A partial log, a bare number, a duplicate label or another filename gives no source location. The editor retains the bounded log locally. A summary grant exposes only the job fields and the verified location in [the surface contract](../design/01-surface-architecture.md#6-information-architecture-and-agent-tools).
 
 💡 **Cross-process locking.** Start with exclusive creation of a lock in a private per-user directory keyed by canonical input path. Hold it through inspection, rendering or the preview lifetime. Release only after owned processes exit. An unverifiable owner blocks another run. Test crash recovery before adding any automatic stale-lock removal.
 
