@@ -1,0 +1,25 @@
+# Local experiments and reference material
+/_playground/
+/_temp/
+
+# Local configuration and credentials
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# Dependencies and generated plugin files
+node_modules/
+.pnpm-store/
+/dist/
+/plugins/qmd-desk/dist/
+*.tsbuildinfo
+
+# Local Quarto and test outputs
+.quarto/
+*_cache/
+*.knit.md
+/coverage/
+/test-results/
+/playwright-report/
+*.log

@@ -1,0 +1,20 @@
+repos:
+  - repo: local
+    hooks:
+      - id: biome
+        name: Check formatting and lint
+        entry: pnpm exec biome check --write --no-errors-on-unmatched
+        language: system
+        files: '\.(ts|mjs|cjs|json|css)$'
+      - id: gitleaks
+        name: Scan staged changes
+        entry: gitleaks git --pre-commit --staged --redact --no-banner
+        language: system
+        pass_filenames: false
+  - repo: builtin
+    hooks:
+      - id: check-merge-conflict
+      - id: check-added-large-files
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace

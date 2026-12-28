@@ -1,0 +1,16 @@
+---
+title: "Counting executions"
+format: html
+---
+
+## Methods
+
+We used a value of 10 events per predictor.
+
+We used a value of 10 events per predictor.
+
+```{r}
+#| label: counter
+cat("ran\n", file = "counter.txt", append = TRUE)
+5 * 10
+```

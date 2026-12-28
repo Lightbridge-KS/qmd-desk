@@ -1,0 +1,66 @@
+---
+summary: "Build, try and remove the local QMD Desk tracer for Codex Desktop."
+read_when:
+  - "Installing QMD Desk or checking the current feature boundary."
+---
+
+# QMD Desk
+
+Edit a local Quarto article in the file panel beside a Codex conversation. Select one passage to review with Codex. Run Quarto only from an explicit action in the editor.
+
+**Experimental M0 build for macOS.** Start with a copy of a synthetic article. Save or export important edits. Desktop can close the tab without a warning. The [progress tracker](docs/progress/overview-qmd-desk.md) separates native Desktop results from automated tests.
+
+## Build and install
+
+Use a local macOS checkout, Node.js 22.18 or later, pnpm 10.18.2, a Codex CLI with `plugin` commands, and Codex Desktop with file entrypoints enabled. The local plugin starts `node` on Desktop's `PATH`. Quarto, R and TeX are optional for editing. Output requires Quarto and the engines used by the article.
+
+From the repository root, build the portable plugin and verify it in an isolated CLI profile.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dry
+pnpm test:install
+```
+
+The next commands register the checkout as a local marketplace and enable the plugin in the current Codex profile. The generated `plugins/qmd-desk/dist/` files must exist **before** installation.
+
+```sh
+codex plugin marketplace add "$PWD"
+codex plugin add qmd-desk@qmd-desk-local
+```
+
+Start a **new local conversation** after installing. Ask Codex to open a workspace `.qmd` file in the side panel. Choose **QMD Desk** and **Allow once** if prompted. A thread started before installation can show *Couldn't display QMD Desk* even after a reload. Check a fresh thread before diagnosing the file.
+
+For a local update, save drafts and stop previews first. Rebuild, repeat `codex plugin add qmd-desk@qmd-desk-local` and start a new conversation. An existing server can keep the previous UI in memory.
+
+## Try the editor
+
+- **Source** highlights Markdown, YAML and R or Python chunks. **Visual** styles the same editable text and keeps the Markdown delimiters visible. Rich tables, typeset math and protected hidden syntax are future work.
+- **Ask Codex** shares a selected line of prose, up to 1,200 UTF-16 units. Select **Share selection** and ask in chat, or prepare a draft to review before sending. Shared text can leave the device. Keep **Allow value changes** off for wording edits. Check every suggestion before accepting. The token check covers a limited vocabulary and cannot verify scientific meaning.
+- **Save** uses Desktop's file version. Without write access or a version the editor opens read-only. For a conflict, compare the draft and disk versions. Export the draft before discarding work. If a download fails, **More options → Copy draft** keeps the current text available. Manual copying may change line endings.
+- **Render ▾** inspects supported HTML, Word and PDF targets. **Web Preview** starts a local HTML preview. Choose **Open preview** to view it or **Show URL** to copy the address into a browser. Use **Refresh** to rebuild and **Stop** to release it. Quarto can run local scripts, filters and executable chunks. Trust only familiar projects. A preview can serve local content to other processes on the same computer.
+
+The agent can read the shared selection, reveal it and propose a replacement. Acceptance, saving and execution remain in the panel. No collaboration service or separate editor server is required.
+
+## Recover an unsaved edit
+
+**In memory** means the local plugin has acknowledged the latest draft and its saved base. Reopen the same file in the **same conversation** while that plugin process is running. **Restore draft** brings back the unsaved text. Review any disk changes in **Compare** before saving. **Discard draft…** asks for confirmation and removes only the recovery copy. Neither choice restores a selection or sharing permission.
+
+The recovery copy stays in the local plugin process. QMD Desk does not write it to disk or send it to chat. Ending that process loses the copy. Closing while the footer says **Updating recovery copy…** can lose the latest edits. If the footer says **Save or export before closing**, use one of those actions. **Recovery cleanup unconfirmed** means an older copy might still appear after Save. Use **Restore draft** to inspect it and review any conflict before saving again. [Recovery limits](docs/structure/01-codebase-blueprint.md#d4-host-capabilities) apply.
+
+## Remove the local installation
+
+Save or export drafts, stop previews and close the plugin tabs. In the same profile, remove the installation and the local marketplace.
+
+```sh
+codex plugin remove qmd-desk@qmd-desk-local
+codex plugin marketplace remove qmd-desk-local
+```
+
+## Development
+
+- [Checks and Desktop trial](docs/tests/m0-desktop.md)
+- [Surface design](docs/design/01-surface-architecture.md) and [codebase blueprint](docs/structure/01-codebase-blueprint.md)
+- [Milestones and evidence](docs/progress/overview-qmd-desk.md)
+
+[MIT](LICENSE). The build collects bundled dependency licenses and notices in `plugins/qmd-desk/dist/THIRD_PARTY.txt`.

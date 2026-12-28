@@ -1,0 +1,21 @@
+{
+	"compilerOptions": {
+		"module": "preserve",
+		"target": "es2023",
+		"types": ["node"],
+		"lib": ["es2024", "dom", "dom.iterable"],
+		"strict": true,
+		"noUncheckedIndexedAccess": true,
+		"noUnusedLocals": true,
+		"noUnusedParameters": true,
+		"noImplicitReturns": true,
+		"noFallthroughCasesInSwitch": true,
+		"verbatimModuleSyntax": true,
+		"skipLibCheck": true,
+		"allowImportingTsExtensions": true,
+		"noEmit": true,
+		"moduleResolution": "bundler",
+		"isolatedModules": true
+	},
+	"include": ["src/**/*.ts", "tests/**/*.ts"]
+}

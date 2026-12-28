@@ -1,0 +1,21 @@
+---
+title: "Field notes"
+format:
+  html:
+    html-math-method: mathml
+  docx: default
+  pdf:
+    latex-auto-install: false
+---
+
+## Overview
+
+We used a value of 10 events per predictor.
+
+## Methods
+
+We used a value of 10 events per predictor.
+
+### Notes
+
+A separate observation belongs here.

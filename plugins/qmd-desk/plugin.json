@@ -1,0 +1,7 @@
+{
+	"$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+	"name": "qmd-desk",
+	"version": "0.1.0",
+	"description": "Edit Quarto articles beside chat, review suggestions and run trusted local output jobs.",
+	"license": "MIT"
+}
