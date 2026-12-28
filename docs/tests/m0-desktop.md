@@ -9,7 +9,7 @@ read_when:
 
 [Setup and removal](../../README.md) · [Results and open checks](../progress/overview-qmd-desk.md) · [Ownership rules](../structure/01-codebase-blueprint.md#decision-register)
 
-Use synthetic copies only. Record macOS, Desktop, Codex CLI, plugin, Node and Quarto versions. Keep real documents, local paths, full logs, screenshots and generated output out of the repository.
+Use synthetic copies only. Record macOS, Desktop, Codex CLI, plugin, Node and Quarto versions. Keep real documents, local paths, full logs, personal screenshots and generated manuscript output out of the repository. The README uses only purpose-made images of the synthetic editor.
 
 ## Automated checks
 
@@ -18,15 +18,22 @@ Run from the repository root after `pnpm install --frozen-lockfile`. Run `pnpm d
 | Command | Scope |
 | --- | --- |
 | `pnpm dry` | Biome, TypeScript, import boundaries, portable build, core tests and a relocated stdio server with synthetic host metadata |
-| `pnpm exec playwright install chromium` | Install the browser for the two suites below. This step can download a browser. |
-| `pnpm test:ui` | Real Chromium and the built editor. Simulated Desktop resource, WebMCP registration, writes, messages and downloads. Remount tests remove the iframe without teardown and call the packaged recovery service. Screenshots go to `test-results/`. |
+| `pnpm exec playwright install chromium` | Install the browser for the editor, screenshot and live tests. This step can download a browser. |
+| `pnpm test:ui` | Real Chromium and the built editor. Simulated Desktop resource, WebMCP registration, writes, messages and downloads. Remount tests remove the iframe without teardown and call the packaged recovery service. Includes keyboard checks and an axe scan in both themes. |
+| `pnpm screenshots` | Capture the packaged Visual editor with a synthetic host. Writes light and dark PNGs to `test-results/`. |
 | `pnpm test:live` | Real Quarto, R, Chromium and packaged server on macOS. The host binding is simulated. Check a failing knitr label, interrupt a running R render and verify process cleanup. The abandoned preview check waits just over one minute. |
 | `pnpm test:formats` | Additional real-PDF and project tests using an installed TeX distribution, `pdftotext` and `unzip`. Compare plain Word with a custom Word target, verify renamed HTML, reject unsupported formats and preview an HTML extension. |
-| `pnpm test:install` | An isolated CLI home, relocated checkout and cached plugin. Compares the installed HTML and checks recovery isolation, restore and removal across two ephemeral conversations in the same app server. Supply an optional executable name or path relative to the invocation directory. No model turn is sent. |
+| `pnpm test:install` | An isolated CLI home, relocated checkout and cached plugin. Compares all seven plugin files. Checks recovery isolation and restoration across two ephemeral conversations in the same app server. Removes the plugin and marketplace and checks the version cache and profile. Supply an optional executable name or path relative to the invocation directory. No model turn is sent. |
 | `pnpm audit` | Registry advisory check. Requires network access. |
 | `prek validate-config .pre-commit-config.yaml` | Validate the optional pre-commit checks. Local execution also needs `gitleaks`. |
 
 For live output, make `quarto`, `Rscript`, knitr, rmarkdown and the standard macOS `/usr/sbin/lsof` and `/usr/bin/unzip` available. The test discovers the installed R libraries before isolating the writable home. The ordinary HTML and Word tests need no TeX. No test installs packages in the article or modifies a real Codex profile.
+
+## Accessibility and screenshots
+
+The [browser checks](../../tests/accessibility.mjs) use the built editor in Chromium. They scan Source, Visual, a narrow panel, the cell dialog, More actions, the sharing dialog and Focus. Each scan must have zero reported violations. Review rules marked incomplete separately. In particular, inspect the gutter icons, the heading contrast after scrolling and the accessible names for the **Aa** button and short cell values. An automated result cannot establish accessibility in Desktop.
+
+To refresh the README examples, run `pnpm dry`, install Chromium as above and run `pnpm screenshots`. Inspect `test-results/visual-light.png` and `test-results/visual-dark.png` before copying just those two files to `docs/assets/`. Use only the [synthetic fixture](../../tests/fixtures/visual.qmd). Font rendering depends on the operating system.
 
 ## Installed editing checks
 
@@ -44,6 +51,7 @@ printf '%s\n' "$visual/outputs/visual.qmd"
 2. Hide the toolbar. Restore it with the center tab and repeat with Esc. Enable **Hide toolbar on scroll**. Scroll down in the editor, hover at the top to one side of the tab, open **More actions**, then move away. The temporary toolbar should stay while its menu is open. Dismiss the menu and move away. Check that the text stays in place.
 3. Type Thai with a real input method under Notes. Check the caret and undo. Select plain words and apply **Bold**. Edit the cell containing 10. Undo both changes in Source. Check the heading IDs, table alignment, YAML comment and chunk options. Undo any remaining typing before proceeding.
 4. Click the equation and citation separately in Visual. Each should open Source with the precise token selected. Check **Document settings**, keyboard focus after dialogs and any overlap with Desktop controls. No change should require a save.
+5. Repeat with keyboard navigation and VoiceOver. Check the spoken names for the mode switch, formatting control, cell coordinates and value, equation and toolbar tab. Verify visible focus, menu dismissal with Esc, and an unobstructed footer in both themes.
 
 ```sh
 cmp tests/fixtures/visual.qmd "$visual/outputs/visual.qmd"

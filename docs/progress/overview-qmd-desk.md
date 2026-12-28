@@ -11,11 +11,11 @@ read_when:
 
 ## Now
 
-**29 December 2026 · M4 implemented.** M0 passed the [Desktop trial](#m0-installed-file-tab). The local build uses one source buffer and a temporary recovery copy within the running conversation process.
+**29 December 2026 · M5 pre-publication checks passed.** M0 passed the [Desktop trial](#m0-installed-file-tab). The local build uses one source buffer and a temporary recovery copy within the running conversation process.
 
 ## Next
 
-Prepare M5. Verify public installation instructions, keyboard access and package contents. Check the history before publishing the MIT source.
+Publish the MIT source after review. Verify a clean public clone and the default branch.
 
 ## Milestones
 
@@ -24,8 +24,8 @@ Prepare M5. Verify public installation instructions, keyboard access and package
 - [x] **M1 · Source editing** — `74af243` · [Compact layout and Focus mode](#m1-compact-layout-and-focus-mode), syntax highlighting, folding, conflict handling and draft recovery. Installed layout check pending.
 - [x] **M2 · Agent review** — `4840242` · [Scope previews, reference navigation and protected proposals](#m2-scoped-agent-review). Installed checks for added scopes pending.
 - [x] **M3 · Render and preview** — `447c4fb` · [Output choices, cancellation, preview and diagnostics](#m3-render-and-preview). Installed checks for the new controls pending.
-- [x] **M4 · Visual editing** — [Formatting, math, protected spans and simple cells](#m4-visual-editing). Installed input and layout check pending.
-- [ ] **M5 · Public distribution readiness** — Verify a clean build and install, accessible narrow and wide layouts, public documentation, third-party notices and publication to the public MIT repository.
+- [x] **M4 · Visual editing** — `6b3e200` · [Formatting, math, protected spans and simple cells](#m4-visual-editing). Installed input and layout check pending.
+- [ ] **M5 · Public distribution readiness** — [Clean install, accessibility checks, public documentation, notices and publication](#m5-public-distribution).
 
 ## M0 installed file tab
 
@@ -170,6 +170,21 @@ A second review covered blank-separated table cells, indented fences, balanced l
 **Review checks.** The pending proposal keeps its review requirement even when Codex reveals a different chunk. A view switch restores the original position inside YAML or a heading ID until the author moves, edits or shares. Sharing and stopping before the switch leaves typing on the visible side of a heading ID. A slash and other internal punctuation in a citation stay protected. Ambiguous address suffixes stay literal. A closing HTML tag in a comment, inline code, script or equation cannot expose the tested container body for direct Visual editing. An indented closer can be a code example or an actual closing tag. Both interpretations protect the paragraph. The regression cases include an indented example followed by a real indented closer, overlapping ranges and the first ordinary paragraph after the container. A rejected Thai composition in Chromium returned to Source without changing the revision.
 
 **Visual checks.** The approved sample kept a 44 px toolbar and a 26 px footer at widths of 300, 417 and 1,163 CSS px in both themes. Focus recovered 44 px. A long equation scrolls within its own area. Tests kept the exact source across mode changes, folded code, table edits, stale cell dialogs, protected pastes and history replay. The browser input protocol simulated Thai composition. Real keyboard and Desktop checks remain in the [installed editing procedure](../tests/m0-desktop.md#installed-editing-checks).
+
+## M5 Public distribution
+
+- [x] Verify the plugin identity, bundled licenses and exact installed bytes. Check removal of the cache and profile entries in isolated homes.
+- [x] Check keyboard operation, accessible names and narrow controls in the packaged editor. Capture synthetic light and dark examples.
+- [x] Document public setup, update, first edit, recovery limits and removal. Rebuild and run the automated checks from a clean source tree.
+- [x] Check the Git history for private material, generated output and secrets before publication.
+- [ ] Publish the MIT source, verify the default branch and repeat installation from a public clone.
+- [ ] Repeat the [installed editing](../tests/m0-desktop.md#installed-editing-checks) and [output](../tests/m0-desktop.md#installed-output-checks) checks in the public build. Record desktop keyboard routing and assistive technology behavior separately.
+
+**Pre-publication checks · 29 December 2026.** All 131 tests passed (56 core and package, 63 Chromium, seven live and five format tests). An isolated frozen install reproduced both bundles and both license files. Node 22.18.0 passed the 119 core and Chromium checks and the bundled CLI install. The cached app server restored the 302-character draft through a simulated file host. The advisory audit and secret scans passed. The history and staged source excluded locally supplied screenshots, scratch work, generated bundles and profile data.
+
+**Packaging.** Version 0.2.0 distinguishes this source build from the 0.1.0 native trial. Both CLI versions installed and removed it in disposable profiles. All seven cached files matched the checkout. The installed server supplied the editor after removal of the relocated source bundle. A separate upgrade test from 0.1.0 also matched all seven files. Uninstall left neither cached editor nor plugin settings. The build includes the MIT license and notices for 35 bundled dependencies.
+
+**Accessibility.** Chromium scanned seven editor states in each theme. Axe reported no violations. Its incomplete rules covered contrast and accessible names. A separate check inspected the accessibility tree and computed colors for the fold gutter, headings, cells and formatting control. The lowest sampled contrast ratio was 5.81 to 1. The check excludes Desktop controls and does not establish VoiceOver behavior. The [test procedure](../tests/m0-desktop.md#accessibility-and-screenshots) records how to repeat the checks.
 
 ## Evidence before M0
 

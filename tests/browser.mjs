@@ -5,7 +5,6 @@ import { mkdir, readFile } from "node:fs/promises";
 import { after, before } from "node:test";
 import { chromium } from "playwright";
 
-const file = { name: "article.qmd", resourceUri: "host-resource://synthetic" };
 const html = await readFile("plugins/qmd-desk/dist/editor.html", "utf8");
 export const source = await readFile("tests/fixtures/article.qmd", "utf8");
 export const sentence = "We used a value of 10 events per predictor.";
@@ -17,6 +16,10 @@ before(async () => {
 after(() => browser?.close());
 
 export async function mount(t, options = {}) {
+	const file = {
+		name: options.fileName ?? "article.qmd",
+		resourceUri: "host-resource://synthetic",
+	};
 	const context = await browser.newContext({
 		viewport: { width: 870, height: 775 },
 		...options.browser,

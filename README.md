@@ -6,7 +6,14 @@ read_when:
 
 # QMD Desk
 
-Edit a local Quarto article in the file panel beside a Codex conversation. Share a passage, outline or output summary with Codex. Run Quarto only from an explicit action in the editor.
+Edit a local Quarto article in the file panel beside a Codex conversation. Share a passage, outline or output summary with Codex. Choose when to run Quarto and which output to produce.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/visual-dark.png">
+  <img src="docs/assets/visual-light.png" alt="QMD Desk in Visual mode with one compact toolbar, an editable table, a typeset equation and an R chunk.">
+</picture>
+
+*The [sample article](tests/fixtures/visual.qmd) in the packaged editor. Chromium simulates the Desktop file host.*
 
 **Experimental local build for macOS.** Start with a copy of a synthetic article. Save or export important edits. Desktop can close the tab without a warning. The [progress tracker](docs/progress/overview-qmd-desk.md) separates native Desktop results from automated tests.
 
@@ -14,9 +21,11 @@ Edit a local Quarto article in the file panel beside a Codex conversation. Share
 
 Use a local macOS checkout, Node.js 22.18 or later, pnpm 10.18.2, a Codex CLI with `plugin` commands, and Codex Desktop with file entrypoints enabled. The local plugin starts `node` on Desktop's `PATH`. Quarto, R and TeX are optional for editing. Output requires Quarto and the engines used by the article.
 
-From the repository root, build the portable plugin and verify it in an isolated CLI profile.
+Clone the source, build the plugin and verify it in a disposable CLI profile. The check installs and removes a temporary copy without sending a model turn.
 
 ```sh
+git clone https://github.com/Lightbridge-KS/qmd-desk.git
+cd qmd-desk
 pnpm install --frozen-lockfile
 pnpm dry
 pnpm test:install
@@ -29,23 +38,45 @@ codex plugin marketplace add "$PWD"
 codex plugin add qmd-desk@qmd-desk-local
 ```
 
-Start a **new local conversation** after installing. Ask Codex to open a workspace `.qmd` file in the side panel. Choose **QMD Desk** and **Allow once** if prompted. A thread started before installation can show *Couldn't display QMD Desk* even after a reload. Check a fresh thread before diagnosing the file.
+Try a local copy of the example. The command prints its path inside the checkout.
 
-For a local update, save drafts and stop previews first. Rebuild, repeat `codex plugin add qmd-desk@qmd-desk-local` and start a new conversation. An existing server can keep the previous UI in memory.
+```sh
+mkdir -p _playground
+sample=$(mktemp -d "_playground/$(date +%F)_sample.XXXXXX")
+mkdir -p "$sample/outputs"
+cp tests/fixtures/visual.qmd "$sample/outputs/"
+printf '%s\n' "$sample/outputs/visual.qmd"
+```
+
+Start a **new local conversation** in this checkout. Ask Codex to open the printed path in the side panel. A file tree that hides ignored folders can omit this example. Choose **QMD Desk** and **Allow once** if prompted. A thread started before installation can show *Couldn't display QMD Desk* even after a reload. Check a fresh thread before diagnosing the file.
+
+For a local update, save drafts, stop previews and close the plugin tabs. Update the checkout. Repeat `pnpm install --frozen-lockfile`, `pnpm dry`, `pnpm test:install` and `codex plugin add qmd-desk@qmd-desk-local`. Start a new conversation. An existing server can keep the previous UI in memory.
 
 ## Try the editor
 
 - **Source** highlights Markdown, YAML and R or Python chunks. **Visual** edits the same text with heading, list, link and emphasis styling. Switch views without converting the document. Try a copy of the [sample article](tests/fixtures/visual.qmd).
 - In Visual, use **Aa** for paragraph and heading styles. In a narrow panel choose **More actions → Text formatting**. Select words to toggle **Bold**, **Italic** or **Inline code**. Click a plain table cell to edit its text. Click an equation, citation or cross-reference to select its source.
 - Use **Source** to change a link address, edit a chunk, restructure a table or work with complex Markdown. An edit across protected syntax leaves the text unchanged and reveals the source. Retry there. Visual is a writing view. Use **Web Preview** for the actual Quarto layout.
-- **Focus** hides the single toolbar. Restore it with the curved tab at the top or Esc. Enable **More actions → Hide toolbar on scroll** to see the controls when hovering at the top and restore them by scrolling up. The footer shows the save, sharing and recovery state.
+- **Focus** hides the single toolbar. Restore it with the curved tab at the top or Esc. Enable **More actions → Hide toolbar on scroll** to see the controls when hovering at the top beside the center tab. Move away to hide them again. Scroll up to restore the row. The footer shows the save, sharing and recovery state.
 - **More actions** also holds Undo, Redo and Document settings. The settings action returns to the original YAML in Source. Fold the front matter, headings or a fenced chunk with its gutter control.
-- **Ask Codex** beside a selection or in **More actions** opens a preview. Choose a selection, current block, outline or last job. Check the excerpt, heading and any reference locations before granting access. **Prepare chat draft** also grants access when live tools are present. Review the draft before sending it. Shared text can leave the device. Use **Shared → Stop sharing** to end access.
 - **Save** uses Desktop's file version. Without write access or a version the editor opens read-only. For a conflict, compare the draft and disk versions. Export the draft before discarding work. If a download fails, **More actions → Copy draft** keeps the current text available. Manual copying may change line endings.
+
+## Render and preview
+
+Save the article first. Quarto can run local scripts, filters and executable chunks. Approve execution only for familiar projects.
+
 - **Render ▾** lists configured HTML, Word and PDF targets by exact key. A custom `journal-docx` and plain `docx` can produce different files. **Render** rechecks the choices and uses the last successful target if still available, then the first supported document target. Choose any extra writer explicitly under **Other formats**.
-- **Web Preview** starts a local HTML preview. Choose **Open preview** to view it or **Show URL** to copy the address into a browser. Use **Refresh** to rebuild and **Stop** to release it. Quarto can run local scripts, filters and executable chunks. Trust only familiar projects. A preview can serve local content to other processes on the same computer.
+- **Web Preview** starts a local HTML preview. Choose **Open preview** to view it or **Show URL** to copy the address into a browser. Use **Refresh** to rebuild and **Stop** to release it. A preview can serve local content to other processes on the same computer.
 
 **Show log** keeps the last part of the Quarto log local. Check it before sharing. A recognized failure can suggest a missing engine or, with a complete log, show a jump to a matching R chunk. **Ask Codex → Last job** can share the diagnostic code and, while the revision matches, the confirmed label and line. If the editor cannot verify the new output it withholds the link. Check the log and the project output directory.
+
+## Review a passage with Codex
+
+Select the sentence under **Assumptions** in the example and choose **Ask Codex** beside it or in **More actions**. Check the excerpt, heading and any reference locations. Choose **Share selection**, then ask Codex to suggest a shorter version without changing the file. Other scopes include the current block, outline and last job.
+
+**Prepare chat draft** also grants access when live tools are present. Review the draft before sending it. Shared text can leave the device. Use **Shared → Stop sharing** to end access. If live tools are unavailable, use the draft or copy the excerpt for manual review.
+
+The [plugin skill](plugins/qmd-desk/skills/quarto-edit/SKILL.md) describes the three live tools, `qmd_context`, `qmd_reveal` and `qmd_propose`. These tools work with the open tab, including unsaved text. Their sharing rules apply to the plugin. Codex can still have separate workspace access.
 
 Codex can reveal an occurrence or a locally matched reference without rendering. Only single-line prose can receive a replacement. Selections and blocks are limited to 1,200 UTF-16 units. Multiline blocks, code, outlines and job summaries are read-only context. The agent sees no raw job log through these tools. An edit or selection change ends the grant.
 
@@ -72,4 +103,4 @@ codex plugin marketplace remove qmd-desk-local
 - [Surface design](docs/design/01-surface-architecture.md) and [codebase blueprint](docs/structure/01-codebase-blueprint.md)
 - [Milestones and evidence](docs/progress/overview-qmd-desk.md)
 
-[MIT](LICENSE). The build collects bundled dependency licenses and notices in `plugins/qmd-desk/dist/THIRD_PARTY.txt`.
+[MIT](LICENSE). The build collects bundled dependency licenses and notices in `plugins/qmd-desk/dist/THIRD_PARTY.txt`. The editor and screenshots use [Lucide icons](docs/assets/lucide-license.txt).

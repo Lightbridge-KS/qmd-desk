@@ -258,7 +258,8 @@
 #editor .chunk-controls button {
 	padding: 2px 3px;
 	color: var(--muted);
-	min-height: 25px;
+	min-height: 26px;
+	min-width: 26px;
 	flex-shrink: 0;
 }
 #editor .chunk-controls svg {

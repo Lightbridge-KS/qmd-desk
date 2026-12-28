@@ -3,6 +3,7 @@ import { strict as assert } from "node:assert";
 import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
+import { existsSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -49,6 +50,15 @@ const rpc = (method, params) =>
 		});
 		server.stdin.write(`${JSON.stringify({ id, method, params })}\n`);
 	});
+async function stopServer() {
+	if (server && server.exitCode === null && server.signalCode === null) {
+		const exited = once(server, "exit");
+		server.stdin.end();
+		const kill = setTimeout(() => server.kill("SIGTERM"), 3000);
+		await exited;
+		clearTimeout(kill);
+	}
+}
 try {
 	for (const dir of [workspace, home, market, env.CODEX_HOME])
 		await mkdir(dir, { recursive: true });
@@ -60,7 +70,25 @@ try {
 		await cp(join(root, path), join(market, path), { recursive: true });
 	const version = cli("--version").trim();
 	cli("plugin", "marketplace", "add", market, "--json");
-	cli("plugin", "add", "qmd-desk@qmd-desk-local", "--json");
+	const key = "qmd-desk@qmd-desk-local";
+	const install = JSON.parse(cli("plugin", "add", key, "--json"));
+	assert.equal(install.pluginId, key);
+	const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
+	assert.equal(install.version, pkg.version);
+	const cached = install.installedPath;
+	for (const name of [
+		"plugin.json",
+		"mcp.json",
+		"skills/quarto-edit/SKILL.md",
+		"dist/editor.html",
+		"dist/server.cjs",
+		"dist/LICENSE",
+		"dist/THIRD_PARTY.txt",
+	]) {
+		const input = await readFile(join(root, "plugins", "qmd-desk", name));
+		const installed = await readFile(join(cached, name));
+		assert(input.equals(installed), `Cached ${name} differs from the build`);
+	}
 	// A cached plugin must not resolve its bundles from the development tree.
 	await rm(join(market, "plugins/qmd-desk/dist"), { recursive: true });
 	server = spawn(codex, ["app-server", "--stdio"], {
@@ -80,7 +108,7 @@ try {
 	await rpc("initialize", {
 		clientInfo: {
 			name: "qmd_install",
-			version: "0.1.0",
+			version: pkg.version,
 			title: "QMD Desk installation test",
 		},
 	});
@@ -175,17 +203,29 @@ try {
 		{ state: "empty" },
 	);
 	assert.deepEqual(await recovery(threadId, check), { state: "empty" });
+	await stopServer();
+	assert.equal(
+		JSON.parse(cli("plugin", "remove", key, "--json")).pluginId,
+		key,
+	);
+	assert.equal(
+		JSON.parse(
+			cli("plugin", "marketplace", "remove", "qmd-desk-local", "--json"),
+		).marketplaceName,
+		"qmd-desk-local",
+	);
+	assert(!existsSync(cached), "Uninstall left the cached build");
+	const settings = join(env.CODEX_HOME, "config.toml");
+	if (existsSync(settings))
+		assert(
+			!(await readFile(settings, "utf8")).includes("qmd-desk"),
+			"Uninstall left plugin configuration",
+		);
 	console.log(
-		`PASS ${version} · ${row.pluginId} · fresh thread · .qmd · ${Object.keys(row.tools).length} app-only tools · ${Buffer.byteLength(expected)} verified bytes`,
+		`PASS ${version} · ${row.pluginId} · fresh thread · .qmd · ${Object.keys(row.tools).length} app-only tools · ${Buffer.byteLength(expected)} verified bytes · ${pkg.version} installed and removed`,
 	);
 } finally {
-	if (server && server.exitCode === null) {
-		const exited = once(server, "exit");
-		server.stdin.end();
-		const kill = setTimeout(() => server.kill("SIGTERM"), 3000);
-		await exited;
-		clearTimeout(kill);
-	}
+	await stopServer();
 	await rm(temp, {
 		recursive: true,
 		force: true,

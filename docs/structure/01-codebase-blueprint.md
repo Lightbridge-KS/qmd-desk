@@ -119,6 +119,8 @@ Paths start at the project root. Each row gives the first file to edit for a cha
 | `src/server/lock.ts` | Exclude a second process working on the same input and verify ownership before release |
 | `src/server/quarto.ts`, `outputs.ts` | Inspect formats, verify input and output, launch Quarto, collect bounded logs, cancel and reap processes |
 | `scripts/package.mjs`, `install-check.mjs` | Bundle editor and server, check manifests, collect notices and exercise a relocated Codex installation |
+| `tests/distribution.test.ts` | Check package identity, version and notices against the built plugin |
+| `tests/accessibility.mjs`, `scripts/screenshots.mjs` | Scan the packaged editor and capture the synthetic Visual example in both themes |
 | `tests/fixtures/`, `tests/browser.mjs`, `tests/client.ts` | Synthetic articles, simulated Desktop host and client for the packaged stdio server |
 
 ### Object model and wiring
@@ -296,6 +298,8 @@ Preview runs on loopback. Validate the actual URL against the owned listener. Re
 
 Build one portable plugin under `plugins/qmd-desk/`. Keep `plugin.json`, `mcp.json` and `skills/quarto-edit/SKILL.md` there. The local `.agents/plugins/marketplace.json` points to that folder. Resolve the bundled server and HTML from the installed plugin root. Do not assume access to the checkout, development dependencies or an interactive shell.
 
+The source checkout and tests require Node 22.18 or later. The package version in `package.json` supplies the bundled version. The build rejects a different version in the portable manifest. Build before registering the checkout, then start a fresh conversation after installation or update.
+
 The tested SDK requires Node 22 or later. Use the browser packages `@modelcontextprotocol/ext-apps` and SDK v1 in the editor and `@modelcontextprotocol/server` v2 on the server. Import the corresponding OpenAI `/app` and `/server` entry points. Verify the two installed bundles independently. Quarto and its engines are external prerequisites for output.
 
 The [MIT license](../../LICENSE) covers project work. Inventory bundled dependencies and ship applicable licenses and notices, including the redistribution terms in [Apache 2.0, section 4](https://www.apache.org/licenses/LICENSE-2.0). A public source repository can support [local installation](https://developers.openai.com/plugins/build/plugins). [Desktop directory submission](https://developers.openai.com/plugins/deploy/desktop-only) has separate eligibility and review.
@@ -348,7 +352,7 @@ Use the [test procedure](../tests/m0-desktop.md) to run these checks. The [track
 | Exact render keys and output identity matter | [Format tests](../../tests/live/formats.ts) compare file names and Word contents. Server tests reject unchanged output. |
 | A single input has one output owner | [Live server tests](../../tests/live/quarto.test.ts) exercise contention, ownership, lease expiry and server termination |
 | Only an explicit refresh rebuilds a preview | The live server counter tracks executions. [Live editor tests](../../tests/live/editor.test.mjs) exercise a browser client and teardown. |
-| Installed artifacts are self-contained | [Installation test](../../scripts/install-check.mjs) removes the relocated source build before opening the cached file entrypoint |
+| Installed artifacts are self-contained | [Installation test](../../scripts/install-check.mjs) compares all seven plugin files, removes the relocated source build before opening the cached file entrypoint, then uninstalls from a disposable profile |
 
 ## What is deliberately absent
 

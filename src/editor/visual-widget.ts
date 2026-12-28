@@ -78,10 +78,7 @@ export class SourceWidget extends WidgetType {
 				const formula = raw.trim().slice(width, -width).trim();
 				const button = action("", open, display ? "v-equation" : "v-math");
 				button.title = "Edit equation in Source";
-				button.setAttribute(
-					"aria-label",
-					`Edit equation in Source · ${formula}`,
-				);
+
 				try {
 					if (formula.length > 4096) throw Error("Use Source");
 					render(formula, button, {
@@ -97,6 +94,7 @@ export class SourceWidget extends WidgetType {
 					button.textContent = raw;
 					button.classList.add("unparsed");
 				}
+				button.append(make("span", " Edit equation in Source", "sr-only"));
 				button.dataset.ownScroll = "";
 				return button;
 			}
