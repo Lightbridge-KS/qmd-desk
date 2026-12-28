@@ -28,6 +28,29 @@ Run from the repository root after `pnpm install --frozen-lockfile`. Run `pnpm d
 
 For live output, make `quarto`, `Rscript`, knitr, rmarkdown and the standard macOS `/usr/sbin/lsof` and `/usr/bin/unzip` available. The test discovers the installed R libraries before isolating the writable home. The ordinary HTML and Word tests need no TeX. No test installs packages in the article or modifies a real Codex profile.
 
+## Installed editing checks
+
+Use the [native trial](#native-trial) installation and a fresh conversation. Make a copy of the [Visual sample](../../tests/fixtures/visual.qmd) from the repository root. Keep the original as the expected byte sequence.
+
+```sh
+mkdir -p _playground
+visual=$(mktemp -d "_playground/$(date +%F)_visual.XXXXXX")
+mkdir -p "$visual/outputs"
+cp tests/fixtures/visual.qmd "$visual/outputs/"
+printf '%s\n' "$visual/outputs/visual.qmd"
+```
+
+1. Open the printed copy and switch to Visual. Check both themes, a narrow sidebar and full view. Expect one toolbar, a footer, a formatted heading, a three-column table, an equation and a foldable R chunk. No output should appear.
+2. Hide the toolbar. Restore it with the center tab and repeat with Esc. Enable **Hide toolbar on scroll**. Scroll down in the editor, hover at the top to one side of the tab, open **More actions**, then move away. The temporary toolbar should stay while its menu is open. Dismiss the menu and move away. Check that the text stays in place.
+3. Type Thai with a real input method under Notes. Check the caret and undo. Select plain words and apply **Bold**. Edit the cell containing 10. Undo both changes in Source. Check the heading IDs, table alignment, YAML comment and chunk options. Undo any remaining typing before proceeding.
+4. Click the equation and citation separately in Visual. Each should open Source with the precise token selected. Check **Document settings**, keyboard focus after dialogs and any overlap with Desktop controls. No change should require a save.
+
+```sh
+cmp tests/fixtures/visual.qmd "$visual/outputs/visual.qmd"
+```
+
+Also check **Ask Codex** across two turns per scope. Share the current block under Notes. Verify that Codex can reveal the Assumptions heading without receiving its body. Share the outline, check that a prior target expires, then stop sharing. Use the [output checks](#installed-output-checks) for the last job scope. Record host behavior separately from Chromium results.
+
 ## Installed output checks
 
 Use the same installation as the [native trial](#native-trial), before cleanup. From the repository root make a fresh copy of the [journal project](../../tests/fixtures/journal/study/article.qmd). The [automated format tests](../../tests/live/formats.ts) use separate copies and delete them on exit.

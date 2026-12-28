@@ -75,13 +75,15 @@ function blockBreak(row: SourceLine | undefined): boolean {
 export class Manuscript {
 	readonly text: string;
 	readonly lines: SourceLine[] = [];
+	// Matched multiline HTML containers, by zero-based row index.
+	readonly htmlBlocks = new Map<number, number>();
 	readonly entries: Landmark[] = [];
 	readonly headings: Landmark[] = [];
 	constructor(text: string) {
 		this.text = text;
 		const rows = text.split("\n");
 		let from = 0;
-		for (const kind of rowKinds(rows)) {
+		for (const kind of rowKinds(rows, this.htmlBlocks)) {
 			const line = rows[this.lines.length] ?? "";
 			const to = from + line.length;
 			this.lines.push({

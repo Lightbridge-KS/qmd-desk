@@ -11,11 +11,11 @@ read_when:
 
 ## Now
 
-**29 December 2026 · M3 implemented.** M0 passed the [Desktop trial](#m0-installed-file-tab). The local build uses one source buffer and a temporary recovery copy within the running conversation process.
+**29 December 2026 · M4 implemented.** M0 passed the [Desktop trial](#m0-installed-file-tab). The local build uses one source buffer and a temporary recovery copy within the running conversation process.
 
 ## Next
 
-Implement Visual editing in M4. Verify editing, protected source ranges, mode switches, undo and keyboard access. Keep installed checks separate.
+Prepare M5. Verify public installation instructions, keyboard access and package contents. Check the history before publishing the MIT source.
 
 ## Milestones
 
@@ -23,8 +23,8 @@ Implement Visual editing in M4. Verify editing, protected source ranges, mode sw
 - [x] **M0 · Prove the installed file tab** — `648e80c` on 29 December 2026. [Acceptance evidence](#m0-installed-file-tab).
 - [x] **M1 · Source editing** — `74af243` · [Compact layout and Focus mode](#m1-compact-layout-and-focus-mode), syntax highlighting, folding, conflict handling and draft recovery. Installed layout check pending.
 - [x] **M2 · Agent review** — `4840242` · [Scope previews, reference navigation and protected proposals](#m2-scoped-agent-review). Installed checks for added scopes pending.
-- [x] **M3 · Render and preview** — [Output choices, cancellation, preview and diagnostics](#m3-render-and-preview). Installed checks for the new controls pending.
-- [ ] **M4 · Visual editing** — Add **Aa** and [selection formatting](../design/01-surface-architecture.md#compact-layout). Edit prose and simple cells in place. Preserve hidden syntax, Thai composition, equations and unsupported blocks across modes.
+- [x] **M3 · Render and preview** — `447c4fb` · [Output choices, cancellation, preview and diagnostics](#m3-render-and-preview). Installed checks for the new controls pending.
+- [x] **M4 · Visual editing** — [Formatting, math, protected spans and simple cells](#m4-visual-editing). Installed input and layout check pending.
 - [ ] **M5 · Public distribution readiness** — Verify a clean build and install, accessible narrow and wide layouts, public documentation, third-party notices and publication to the public MIT repository.
 
 ## M0 installed file tab
@@ -153,6 +153,23 @@ A second review covered blank-separated table cells, indented fences, balanced l
 **Diagnostics.** A real R failure linked to the matching chunk in the same revision. A stale revision excluded the location. A simulated summary exposed a diagnostic code without the trace or paths. A bare log line, changed input or mismatched file cannot prove a new result.
 
 **Review checks.** Tests interrupted destination discovery and Word verification. An intervening disk edit now prevents launch or withholds the new link. Cancel suppresses a result already in transit. The format menu keeps unavailable extra writers under **Other formats**. A clipped log cannot supply a source target. The [installed output procedure](../tests/m0-desktop.md#installed-output-checks) uses a retained copy of the same journal project as the automatic checks.
+
+## M4 Visual editing
+
+- [x] Use source spans to style headings, lists, emphasis and links. Preserve heading IDs, metadata and code options. Provide a visible Source escape for uncertain syntax.
+- [x] Typeset equations locally. Provide exact source access for math, citations and references.
+- [x] Edit plain pipe-table cells in place. Preserve alignment, neighboring cells and separators.
+- [x] Add **Aa** and the three selection actions. Check undo, paste, protected boundaries, review and input composition.
+- [x] Verify the packaged Visual and Source views at sidebar and full width, both themes and Focus. Repeat the automated checks and clean install.
+- [ ] In an installed tab, check real Thai input, keyboard routing, tables, source navigation and Focus beside Desktop controls.
+
+**Safety adjustment.** A suggestion can span emphasis or a citation that Visual protects. **Review in Source** reveals the original markup and keeps the proposal pending. Only a second action, **Accept**, applies the change. A plain passage can still be accepted directly in Visual.
+
+**Automated checks · 29 December 2026.** All 127 tests passed (54 core and package, 61 Chromium, seven live and five format tests). Both isolated CLI versions loaded the same editor. A frozen clean build matched the bundles and notices. Node 22.18.0 passed 115 core and Chromium checks and the bundled CLI installation. The bundled app server restored a 302-character draft with a simulated Desktop binding. Quarto and R rendered the [sample](../../tests/fixtures/visual.qmd) to HTML with the expected result of 200.
+
+**Review checks.** The pending proposal keeps its review requirement even when Codex reveals a different chunk. A view switch restores the original position inside YAML or a heading ID until the author moves, edits or shares. Sharing and stopping before the switch leaves typing on the visible side of a heading ID. A slash and other internal punctuation in a citation stay protected. Ambiguous address suffixes stay literal. A closing HTML tag in a comment, inline code, script or equation cannot expose the tested container body for direct Visual editing. An indented closer can be a code example or an actual closing tag. Both interpretations protect the paragraph. The regression cases include an indented example followed by a real indented closer, overlapping ranges and the first ordinary paragraph after the container. A rejected Thai composition in Chromium returned to Source without changing the revision.
+
+**Visual checks.** The approved sample kept a 44 px toolbar and a 26 px footer at widths of 300, 417 and 1,163 CSS px in both themes. Focus recovered 44 px. A long equation scrolls within its own area. Tests kept the exact source across mode changes, folded code, table edits, stale cell dialogs, protected pastes and history replay. The browser input protocol simulated Thai composition. Real keyboard and Desktop checks remain in the [installed editing procedure](../tests/m0-desktop.md#installed-editing-checks).
 
 ## Evidence before M0
 

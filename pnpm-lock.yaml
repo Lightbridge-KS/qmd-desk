@@ -50,6 +50,9 @@ importers:
       '@openai/mcp-extensions':
         specifier: 0.3.0
         version: 0.3.0(@modelcontextprotocol/ext-apps@1.7.5(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.2.0)(zod@4.6.7))(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.2.0)(zod@4.6.7))(@modelcontextprotocol/server@2.6.0)(zod@4.6.7)
+      katex:
+        specifier: 0.19.4
+        version: 0.19.4
       lucide:
         specifier: 1.96.0
         version: 1.96.0
@@ -858,6 +861,10 @@ packages:
   json5@2.2.3:
     resolution: {integrity: sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg==}
     engines: {node: '>=6'}
+    hasBin: true
+
+  katex@0.19.4:
+    resolution: {integrity: sha512-A6BFAST8DIJsneMOcyX59AYfUi7CMul1Mr37YVBLGtXNaSvhY0LBLZPffzlrLtWz2eAtV2DYrR6RkK1rvq2aXw==}
     hasBin: true
 
   kleur@3.0.3:
@@ -1846,6 +1853,10 @@ snapshots:
   json-schema-typed@8.0.2: {}
 
   json5@2.2.3: {}
+
+  katex@0.19.4:
+    dependencies:
+      commander: 15.1.0
 
   kleur@3.0.3: {}
 

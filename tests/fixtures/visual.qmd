@@ -1,0 +1,45 @@
+---
+# Synthetic data and reference for editing tests.
+format:
+  html:
+    html-math-method: mathml
+  docx: default
+  pdf:
+    latex-auto-install: false
+references:
+  - id: demo
+    type: report
+    title: "Sample size planning exercise (fictional)"
+---
+
+# Sample size planning {#sec-design}
+
+This exercise uses **10 events per predictor** [@demo]. With five predictors and an expected event rate of 25%, the planned sample size is **200 observations**.
+
+## Assumptions {#sec-assumptions}
+
+The three inputs below determine the sample size for this example.
+
+| Symbol | Assumption | Value |
+|:-------|:-----------------------|------:|
+| E | Events per predictor | 10 |
+| P | Number of predictors | 5 |
+| f | Expected event rate | 0.25 |
+
+## Calculation {#sec-calculation}
+
+$$
+N = \frac{E \times P}{f} = \frac{10 \times 5}{0.25} = 200
+$$
+
+```{r}
+#| label: sample-size
+events <- 10
+predictors <- 5
+rate <- 0.25
+ceiling(events * predictors / rate)
+```
+
+## Notes {#sec-notes}
+
+*ตัวอย่างการคำนวณ* · The values and reference are fictional. See @sec-assumptions for the inputs.

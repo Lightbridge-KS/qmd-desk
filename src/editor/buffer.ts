@@ -52,6 +52,9 @@ import {
 	splitSource,
 } from "../core/source.ts";
 
+import { modelIn, visualEditing } from "./visual.ts";
+import type { VisualActions } from "./visual-widget.ts";
+
 const languageR = StreamLanguage.define(r);
 const syntax = yamlFrontmatter({
 	content: markdown({
@@ -159,6 +162,9 @@ export class CodeMirrorBuffer implements SourceBuffer {
 	private readonly notify: (changed: boolean) => void;
 	private readonly save: () => void;
 	private readonly composed: () => void;
+	private readonly actions: VisualActions;
+	private readonly blocked: () => void;
+	private sourceCaret?: number;
 
 	constructor(
 		parent: HTMLElement,
@@ -166,14 +172,19 @@ export class CodeMirrorBuffer implements SourceBuffer {
 			notify: (changed: boolean) => void;
 			save: () => void;
 			composed: () => void;
+			visual: VisualActions;
+			blocked: () => void;
 		},
 	) {
+		this.actions = actions.visual;
+		this.blocked = actions.blocked;
 		this.notify = actions.notify;
 		this.save = actions.save;
 		this.composed = actions.composed;
 		this.view = new EditorView({ parent });
 	}
 	load(source: string): void {
+		this.sourceCaret = undefined;
 		const { text, layout } = splitSource(source);
 		this.layout = separators(layout);
 		const state = EditorState.create({
@@ -189,7 +200,6 @@ export class CodeMirrorBuffer implements SourceBuffer {
 				this.permission.of(this.access(true)),
 				this.display.of(this.gutter()),
 				EditorView.contentAttributes.of({
-					"aria-label": "Quarto source",
 					spellcheck: "false",
 				}),
 				keymap.of([
@@ -237,8 +247,10 @@ export class CodeMirrorBuffer implements SourceBuffer {
 					if (
 						update.docChanged ||
 						!update.startState.selection.eq(update.state.selection)
-					)
+					) {
+						this.sourceCaret = undefined;
 						this.notify(update.docChanged);
+					}
 				}),
 			],
 		});
@@ -266,13 +278,52 @@ export class CodeMirrorBuffer implements SourceBuffer {
 				effects: this.permission.reconfigure(this.access(readOnly)),
 			});
 	}
-	toggle(visual: boolean): void {
+	keepVisibleCaret(): void {
+		this.sourceCaret = undefined;
+	}
+	toggle(visual: boolean, keepCaret: boolean): void {
 		if (this.composing() || this.visual === visual) return;
 		const anchor = this.view.scrollSnapshot();
+		if (visual) unfoldAll(this.view);
 		this.visual = visual;
+		const restoreCaret = !visual && !keepCaret ? this.sourceCaret : undefined;
+		this.sourceCaret = undefined;
 		this.view.dispatch({
 			effects: [this.display.reconfigure(this.gutter()), anchor],
+			selection:
+				restoreCaret === undefined ? undefined : { anchor: restoreCaret },
+			annotations: Transaction.addToHistory.of(false),
 		});
+		if (visual && !keepCaret && !this.selection()) {
+			const raw = this.cursor();
+			const pos = modelIn(this.view)?.caret(raw);
+			if (pos !== undefined && pos !== raw) {
+				this.view.dispatch({
+					selection: { anchor: pos },
+					annotations: Transaction.addToHistory.of(false),
+				});
+				// Returning from an inspection restores the precise source offset.
+				// Moving, editing or sharing a new target cancels the return.
+				this.sourceCaret = raw;
+			}
+		}
+	}
+	canReplace(span: Span, replacement: string): boolean {
+		return (
+			modelIn(this.view)?.allows({
+				from: span.from,
+				to: span.to,
+				insert: replacement,
+			}) ?? true
+		);
+	}
+	select(span: Span): void {
+		unfoldAll(this.view);
+		this.view.dispatch({
+			selection: { anchor: span.from, head: span.to },
+			effects: EditorView.scrollIntoView(span.from, { y: "center" }),
+		});
+		this.view.focus();
 	}
 	replace(span: Span, replacement: string): void {
 		if (this.view.state.readOnly || this.composing())
@@ -290,6 +341,15 @@ export class CodeMirrorBuffer implements SourceBuffer {
 	}
 	reveal(span: Span): void {
 		const effects: StateEffect<unknown>[] = [];
+		if (
+			modelIn(this.view)?.parts.some(
+				(p) =>
+					p.from < span.to &&
+					span.from < p.to &&
+					["yaml", "chunk", "equation", "source", "table"].includes(p.kind),
+			)
+		)
+			this.actions.open();
 		if (!this.visual) {
 			foldedRanges(this.view.state).between(span.from, span.to, (from, to) => {
 				if (from < span.to && to > span.from)
@@ -307,7 +367,8 @@ export class CodeMirrorBuffer implements SourceBuffer {
 	}
 	go(line: number): void {
 		if (!this.visual) unfoldAll(this.view);
-		const pos = this.view.state.doc.line(line).from;
+		const start = this.view.state.doc.line(line).from;
+		const pos = modelIn(this.view)?.caret(start) ?? start;
 		this.view.dispatch({
 			selection: { anchor: pos },
 			effects: EditorView.scrollIntoView(pos, { y: "center" }),
@@ -339,8 +400,9 @@ export class CodeMirrorBuffer implements SourceBuffer {
 	}
 	private gutter() {
 		return this.visual
-			? [EditorView.editorAttributes.of({ class: "visual" })]
+			? visualEditing(this.actions, this.blocked)
 			: [
+					EditorView.contentAttributes.of({ "aria-label": "Quarto source" }),
 					lineNumbers(),
 					highlightActiveLineGutter(),
 					frontMatter,

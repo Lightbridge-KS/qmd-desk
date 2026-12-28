@@ -1,6 +1,7 @@
 import {
 	ChevronDown,
 	ChevronUp,
+	CodeXml,
 	createElement,
 	Ellipsis,
 	Globe,
@@ -16,6 +17,7 @@ const icons = {
 	save: Save,
 	play: Play,
 	down: ChevronDown,
+	code: CodeXml,
 	world: Globe,
 	more: Ellipsis,
 	outline: PanelLeft,

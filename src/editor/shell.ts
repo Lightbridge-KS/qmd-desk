@@ -19,6 +19,7 @@ import {
 	text,
 } from "./controls.ts";
 import type { DesktopAdapter } from "./desktop.ts";
+import { Formatting } from "./formatting.ts";
 import { OutputControls } from "./output.ts";
 import type { DraftRecovery } from "./recovery.ts";
 import { Sharing } from "./sharing.ts";
@@ -46,6 +47,7 @@ export class Shell {
 	private readonly buffer: CodeMirrorBuffer;
 	private readonly toolbar: Toolbar;
 	private readonly sharing: Sharing;
+	private readonly formatting: Formatting;
 	private readonly output: OutputControls;
 	private readonly recovery: DraftRecovery;
 	private readonly unregister?: () => void;
@@ -61,6 +63,21 @@ export class Shell {
 				edit ? this.session.onEdit() : this.session.onSelect(),
 			save: () => void this.save(),
 			composed: () => void this.session.onCompositionEnd(),
+			visual: {
+				open: (span) => {
+					if (this.buffer.composing()) return note(saves.BUSY);
+					this.mode(false);
+					if (span) this.buffer.select(span);
+				},
+				cell: (span) => this.formatting.cell(span),
+			},
+			blocked: () => {
+				if (this.session.closed || !this.buffer.visual) return;
+				this.mode(false);
+				note(
+					"That edit crosses protected source. Retry in Source to change the markup.",
+				);
+			},
 		});
 		this.buffer = buffer;
 		this.session = new DocumentSession(
@@ -71,6 +88,7 @@ export class Shell {
 			recovery.initial,
 		);
 		this.toolbar = new Toolbar(buffer);
+		this.formatting = new Formatting(buffer, this.toolbar);
 		this.output = new OutputControls(
 			this.session,
 			host,
@@ -85,9 +103,12 @@ export class Shell {
 			},
 		);
 		this.unregister = registerTools(this.session, () => this.update());
-		this.sharing = new Sharing(this.session, host, !!this.unregister, () =>
-			this.update(),
-		);
+		this.sharing = new Sharing(this.session, host, !!this.unregister, () => {
+			// Committing a share makes the visible position authoritative,
+			// even if the author revokes access before returning to Source.
+			if (this.session.review.grant) buffer.keepVisibleCaret();
+			this.update();
+		});
 		text("name", host.file?.name ?? "Quarto");
 		handle(button("save"), () => this.save());
 		handle(button("source"), () => this.mode(false));
@@ -106,8 +127,14 @@ export class Shell {
 		handle(button("accept"), () => {
 			if (!this.lastProposal || !this.session.editable || this.session.blocked)
 				return;
-			const answer = this.session.review.accept(this.lastProposal);
-			if (answer !== "ACCEPTED")
+			const id = this.lastProposal;
+			const answer = this.session.review.accept(id);
+			if (answer === "UNSAFE_RANGE") {
+				this.mode(false);
+				if (this.session.review.reviewSource(id))
+					note("Check the source marks before accepting this edit.");
+				else note("The selection changed or is busy. No edit was applied.");
+			} else if (answer !== "ACCEPTED")
 				note("The selection changed or is busy. No edit was applied.");
 			this.update();
 		});
@@ -169,6 +196,10 @@ export class Shell {
 				"proposalLocation",
 				`Suggested edit · Line ${s.review.grant?.details.line ?? line}`,
 			);
+			text(
+				"accept",
+				proposal.needsSourceReview ? "Review in Source" : "Accept",
+			);
 			text("before", proposal.before);
 			text("after", proposal.replacement);
 			text("reason", proposal.reason);
@@ -211,7 +242,10 @@ export class Shell {
 			return;
 		}
 		this.toolbar.reset();
-		this.buffer.toggle(visual);
+		this.buffer.toggle(visual, !!this.session.review.grant);
+		this.session.review.onViewChange();
+		el("formatting").hidden = !visual;
+		this.update();
 		button("visual").setAttribute("aria-pressed", String(visual));
 		button("source").setAttribute("aria-pressed", String(!visual));
 		this.buffer.view.focus();
@@ -304,6 +338,7 @@ export class Shell {
 		);
 		ask.disabled = this.session.blocked;
 		this.toolbar.more(
+			...this.formatting.overflow(),
 			choice("Document settings", () => {
 				if (this.buffer.composing()) return note(saves.BUSY);
 				this.mode(false);
@@ -336,7 +371,7 @@ export class Shell {
 					make("pre", data.join("\n")),
 					make(
 						"p",
-						"Visual mode styles prose and keeps source marks editable. Save or export before closing this tab.",
+						"Visual edits prose and simple table cells. Use Source for markup. Save or export before closing this tab.",
 					),
 				);
 			}),

@@ -1,4 +1,5 @@
 import "./style.css";
+import "./visual.css";
 import { iconsIntoToolbar, text } from "./controls.ts";
 import { DesktopAdapter } from "./desktop.ts";
 import { DraftRecovery } from "./recovery.ts";

@@ -51,6 +51,7 @@ export interface SourceBuffer {
 	composing(): boolean;
 	load(source: string): void;
 	protect(readOnly: boolean): void;
+	canReplace?(span: Span, replacement: string): boolean;
 	replace(span: Span, replacement: string): void;
 	reveal(span: Span): void;
 }

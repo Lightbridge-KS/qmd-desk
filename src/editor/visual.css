@@ -1,0 +1,314 @@
+/* The desktop host owns the title and file chrome. Formatting shares
+   the single toolbar or the selection controls. */
+#formatting {
+	color: var(--muted);
+	padding-inline: 6px;
+	gap: 3px;
+	font-size: 14px;
+	letter-spacing: -0.03em;
+}
+#formatting svg {
+	width: 13px;
+}
+#marks {
+	display: inline-flex;
+	gap: 1px;
+	align-items: center;
+	padding-right: 4px;
+	border-right: 1px solid var(--edge);
+}
+#marks button {
+	min-width: 28px;
+	padding: 4px;
+}
+#marks em,
+#marks b {
+	font:
+		italic 16px Georgia,
+		serif;
+}
+#marks b {
+	font-weight: bold;
+	font-style: normal;
+}
+#editor .visual .cm-content {
+	width: 100%;
+	max-width: 810px;
+	min-width: 0;
+	margin: 0 auto;
+	box-sizing: border-box;
+	padding: 20px clamp(18px, 5vw, 54px) 110px;
+	font:
+		16.5px / 1.61 -apple-system,
+		BlinkMacSystemFont,
+		"Segoe UI",
+		system-ui,
+		sans-serif;
+	letter-spacing: -0.012em;
+}
+#editor .visual .cm-line {
+	padding: 0;
+}
+#editor .visual .v-blank {
+	font-size: 9px;
+	line-height: 1.5;
+}
+#editor .visual :is(.heading, .mono) {
+	color: inherit;
+	font: inherit;
+}
+#editor .visual :is(.v-h1, .v-h2, .v-h3, .v-h4, .v-h5, .v-h6) {
+	font-weight: 650;
+	letter-spacing: -0.032em;
+	color: var(--text);
+	line-height: 1.26;
+	padding-top: 5px;
+	font-size: 18px;
+}
+#editor .visual .v-h1 {
+	font-size: clamp(25px, 4.3vw, 33px);
+	padding-top: 2px;
+}
+#editor .visual .v-h2 {
+	font-size: 22px;
+	padding-top: 8px;
+}
+#editor .visual .v-bold {
+	font-weight: 670;
+}
+#editor .visual .v-italic {
+	font-style: italic;
+}
+#editor .visual .v-inline {
+	font: 90% var(--mono);
+	color: var(--jade);
+	background: var(--top);
+	border-radius: 4px;
+}
+#editor .visual .v-link {
+	color: var(--blue);
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
+}
+#editor .visual .v-list {
+	padding-left: 2em;
+	text-indent: -2em;
+}
+.list-symbol {
+	display: inline-block;
+	text-indent: 0;
+	width: 1.6em;
+	margin-right: 0.4em;
+	text-align: right;
+	color: var(--muted);
+	font-variant-numeric: tabular-nums;
+}
+#editor :is(.v-math, .v-equation, .v-cite, .v-cell) {
+	min-height: 0;
+	line-height: inherit;
+	border: none;
+	margin: 0;
+	padding: 0;
+	display: inline;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+#editor .v-keep {
+	white-space: nowrap;
+}
+#editor .v-cite {
+	cursor: pointer;
+	border-radius: 3px;
+	color: var(--violet);
+	font-weight: 500;
+}
+#editor .v-cite:is(:hover, :focus-visible) {
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
+}
+#editor :is(.v-math, .v-equation) {
+	color: var(--jade);
+}
+#editor :is(.v-math, .v-cite) {
+	max-width: 100%;
+	text-align: left;
+}
+#editor .v-math {
+	display: inline-block;
+	vertical-align: middle;
+	overflow-x: auto;
+}
+#editor .v-equation {
+	display: block;
+	text-align: center;
+	width: 100%;
+	max-width: 100%;
+	padding: 12px 0;
+	overflow: auto;
+}
+#editor .v-equation math {
+	font-size: 1.27em;
+	white-space: nowrap;
+	min-width: max-content;
+}
+#editor .unparsed {
+	font: 13px / 1.6 var(--mono);
+	white-space: pre-wrap;
+	text-align: left;
+}
+.v-grid {
+	overflow: auto;
+	max-width: 100%;
+	border-radius: 9px;
+	border: 1px solid var(--edge);
+}
+.v-grid table {
+	border-collapse: collapse;
+	width: 100%;
+	font-size: 14px;
+	line-height: 1.4;
+	text-align: left;
+}
+.v-grid th {
+	background: var(--top);
+	color: var(--muted);
+	font-size: 12px;
+	font-weight: 550;
+}
+.v-grid :is(th, td) {
+	padding: 0;
+	min-width: 6.5em;
+}
+.v-grid tr + tr,
+.v-grid tbody tr {
+	border-top: 1px solid var(--edge);
+}
+#editor .v-cell {
+	display: block;
+	width: 100%;
+	text-align: inherit;
+	font: inherit;
+	border-radius: 0;
+	padding: 7px 15px;
+	min-height: 35px;
+	font-variant-numeric: tabular-nums;
+}
+#editor .v-cell:disabled {
+	opacity: 1;
+}
+#editor .v-cell:focus-visible {
+	outline-offset: -3px;
+}
+#editor .v-cell.symbol {
+	font:
+		italic 17px Georgia,
+		serif;
+	color: var(--jade);
+}
+.v-grid :is(th, td):first-child,
+.v-grid :is(th, td):last-child {
+	width: 19%;
+	min-width: 5.5em;
+}
+.cell-input {
+	color: inherit;
+	background: var(--bg);
+	border: 1px solid var(--edge);
+	border-radius: 7px;
+	width: 100%;
+	font: inherit;
+	padding: 9px 10px;
+}
+.cell-input:focus {
+	outline: 2px solid var(--blue);
+}
+.cell-input[aria-invalid="true"] {
+	border-color: var(--warn);
+}
+.v-source,
+.v-chunk {
+	max-width: 100%;
+	background: var(--top);
+	border-radius: 9px;
+	padding: 6px 12px 8px;
+	letter-spacing: 0;
+}
+#editor :is(.v-source, .v-chunk) pre {
+	font: 13px / 1.75 var(--mono);
+	margin: 0;
+	background: transparent;
+	border: none;
+	padding: 0;
+	max-height: none;
+	white-space: pre;
+	overflow: auto;
+	word-break: normal;
+	overflow-wrap: normal;
+}
+.chunk-controls {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+.chunk-controls code {
+	font: 13px var(--mono);
+	color: var(--blue);
+	overflow-wrap: anywhere;
+}
+#editor .chunk-controls button {
+	padding: 2px 3px;
+	color: var(--muted);
+	min-height: 25px;
+	flex-shrink: 0;
+}
+#editor .chunk-controls svg {
+	width: 15px;
+	height: 15px;
+}
+#editor .source-action {
+	font-size: 12px;
+	color: var(--blue);
+	padding-inline: 0;
+}
+.v-chunk :is(.tok-comment, .chunk-end) {
+	color: var(--muted);
+}
+.v-chunk :is(.tok-number, .tok-string) {
+	color: var(--jade);
+}
+.v-chunk :is(.tok-keyword, .tok-operator, .tok-bool) {
+	color: var(--violet);
+}
+@media (max-width: 920px) {
+	#panel:has(#formatting:not([hidden])) #format {
+		display: none;
+	}
+}
+@media (max-width: 555px) {
+	#formatting {
+		display: none;
+	}
+	#editor .visual .cm-content {
+		font-size: 15.5px;
+	}
+}
+@media (max-width: 395px) {
+	#editor .v-cell {
+		padding-inline: 7px;
+	}
+	.v-grid :is(th, td) {
+		min-width: 7em;
+	}
+	.v-grid :is(th, td):first-child,
+	.v-grid :is(th, td):last-child {
+		min-width: 4.5em;
+	}
+}
+@media (max-width: 355px) {
+	#selectionTools button {
+		padding-inline: 4px;
+	}
+	#marks button {
+		min-width: 25px;
+	}
+}

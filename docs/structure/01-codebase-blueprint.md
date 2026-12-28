@@ -107,7 +107,9 @@ Paths start at the project root. Each row gives the first file to edit for a cha
 | `src/editor/output.ts` | Save-before-output ordering, trust, format menu, status polling, stale results and Stop |
 | `src/editor/recovery.ts` | Recovery choice on mount, ordered updates, acknowledgement and fallback in the footer |
 | `src/editor/buffer.ts` | CodeMirror text, syntax highlighting, selection, composition, transaction guards and undo |
-| `src/editor/visual.ts` (planned for M4) | Formatted ranges, equation and table widgets, local formatting commands and source escape. M0 uses styling in the existing buffer. |
+| `src/editor/visual-model.ts` | Project one revision into styled, hidden and protected spans. Plan exact local edits and check the revised structure. |
+| `src/editor/visual.ts`, `visual-widget.ts`, `visual.css` | CodeMirror decorations, atomic ranges, transaction checks, local MathML, highlighted chunks and source navigation |
+| `src/editor/formatting.ts` | Paragraph and selection controls and a document-bound table cell form |
 | `src/editor/desktop.ts` | UTF-8 blob I/O, subscription, theme, conditional saves, draft insertion, export, links and app-only tool calls |
 | `src/editor/tools.ts` | WebMCP registration, argument validation and bounded responses for the three live tools |
 | `src/server/main.ts` | Register the file entrypoint, serve bundled HTML, bind app-only calls and handle shutdown |
@@ -239,7 +241,11 @@ Decode strict UTF-8. Keep BOM presence and a separator for each line break. Use 
 
 💡 **New line breaks.** Inherit the edited line’s separator, then the preceding one, then LF. Existing mixed endings survive. If an edit leaves an empty line between a lone CR and LF, encode the pair as CRLF followed by LF. This preserves two breaks on reopen. Undo retains the original layout. Review this policy against manuscripts exchanged between Windows and macOS.
 
-Map separator changes with the text transaction. Include their inverse in undo. Use a state field for layout-changing decorations. The view’s atomic ranges help navigation. Check the actual changed ranges for typing, paste, deletion, formatting, table updates and proposals. Refuse edits intersecting hidden structure unless a dedicated command owns that exact construct. Move to Source on ambiguity. Mode switches preserve scroll and selection, create no history entry and wait for composition to finish.
+Map separator changes with the text transaction. Include their inverse in undo. Use a state field for layout-changing decorations. The view’s atomic ranges help navigation. Check the actual changed ranges for typing, paste, deletion, formatting, table updates and proposals. Refuse edits intersecting hidden structure unless a dedicated command owns that exact construct. Move to Source on ambiguity. Mode switches preserve scroll and selection, create no history entry and wait for composition to finish. When Visual projects a caret in hidden syntax onto a visible boundary, keep the original offset for a return to Source until the author moves, edits or shares a new target.
+
+**Visual projection.** The [Visual subset](../design/01-surface-architecture.md#the-source-is-the-document) uses the manuscript line index plus flat inline spans from Lezer. The editor keeps source offsets even where it hides delimiters. It displays unsupported blocks as literal text. KaTeX emits MathML with trust disabled and bounded expansion. The editor never inserts manuscript HTML into the page.
+
+For each ordinary change, reject overlapping protected spans. Reparse the candidate and compare the new ranges with the original ranges shifted by the edit. A formatting or cell command may replace only the markers or table it owns. Check its exact edit again on dispatch. An open cell form must still refer to the same CodeMirror document. Undo and Redo replay the existing history, including changes originally made in Source. A proposed change across protected spans requires a separate review in Source. Bind the review requirement to the proposal ID. Only the author’s review action can clear it, even if a reference jump has already switched the editor to Source. Opening that review grants no new access and applies no change.
 
 ### D3 Passage permission
 

@@ -366,22 +366,6 @@ footer,
 #editor .cm-cursor {
 	border-color: var(--blue);
 }
-#editor .visual .cm-content {
-	font:
-		16px / 1.72 -apple-system,
-		system-ui,
-		sans-serif;
-	max-width: 74ch;
-	margin-inline: auto;
-	padding: 22px clamp(14px, 5vw, 65px) 75px;
-}
-#editor .visual .heading {
-	color: var(--text);
-	font-size: 1.35em;
-}
-#editor .visual .mono {
-	font: 13px / 1.72 var(--mono);
-}
 #editor .target-text,
 #editor .target-line {
 	background: color-mix(in srgb, var(--blue) 24%, transparent);

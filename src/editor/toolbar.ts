@@ -485,6 +485,10 @@ export class Toolbar {
 			this.tools.hidden = true;
 			return;
 		}
+		el("marks").hidden =
+			!this.buffer.visual ||
+			view.state.readOnly ||
+			view.state.doc.lineAt(s.from).to < s.to;
 		this.tools.hidden = false;
 		const { offsetWidth: w, offsetHeight: h } = this.tools;
 		const above = start.top - h - 7;

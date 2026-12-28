@@ -12,7 +12,8 @@
 <div id="panel" hidden>
 <header id="toolbar" class="toolbar" aria-label="Document controls">
 <button id="outline" title="Toggle outline" aria-label="Toggle outline" aria-controls="nav" aria-expanded="false"><i data-icon="outline"></i></button>
-<div class="modes"><button id="source" aria-pressed="true">Source</button><button id="visual" title="Prose styling with editable source marks" aria-pressed="false">Visual</button></div>
+<div class="modes"><button id="source" aria-pressed="true">Source</button><button id="visual" title="Edit prose and simple tables" aria-pressed="false">Visual</button></div>
+<button id="formatting" hidden aria-label="Text formatting" title="Text formatting" aria-expanded="false" aria-controls="menu">Aa<i data-icon="down"></i></button>
 <div class="spacer"></div>
 <button id="save" title="Save (⌘S)" aria-label="Save"><i data-icon="save"></i><span>Save</span><i id="dot" hidden></i></button>
 <div class="split"><button class="solid" id="render" aria-label="Render"><i data-icon="play"></i><span>Render</span><small id="format"></small></button><button class="solid" id="targets" title="Render formats" aria-label="Render formats" aria-controls="menu" aria-expanded="false"><i data-icon="down"></i></button></div>
@@ -26,6 +27,11 @@
 </button>
 <div id="menu" role="group" tabindex="-1" hidden></div>
 <div id="selectionTools" role="group" aria-label="Selection actions" hidden>
+<span id="marks" hidden>
+<button id="bold" aria-label="Bold" title="Bold"><b>B</b></button>
+<button id="italic" aria-label="Italic" title="Italic"><em>I</em></button>
+<button id="inline" aria-label="Inline code" title="Inline code"><i data-icon="code"></i></button>
+</span>
 <button id="ask" class="accent"><i data-icon="chat"></i>Ask Codex</button>
 <button id="dismissTools" aria-label="Dismiss selection actions" title="Dismiss selection actions (Esc)"><i data-icon="x"></i></button>
 </div>

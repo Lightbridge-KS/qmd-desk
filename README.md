@@ -35,7 +35,9 @@ For a local update, save drafts and stop previews first. Rebuild, repeat `codex 
 
 ## Try the editor
 
-- **Source** highlights Markdown, YAML and R or Python chunks. **Visual** styles the same editable text and keeps the Markdown delimiters visible. Rich tables, typeset math and protected hidden syntax are future work.
+- **Source** highlights Markdown, YAML and R or Python chunks. **Visual** edits the same text with heading, list, link and emphasis styling. Switch views without converting the document. Try a copy of the [sample article](tests/fixtures/visual.qmd).
+- In Visual, use **Aa** for paragraph and heading styles. In a narrow panel choose **More actions → Text formatting**. Select words to toggle **Bold**, **Italic** or **Inline code**. Click a plain table cell to edit its text. Click an equation, citation or cross-reference to select its source.
+- Use **Source** to change a link address, edit a chunk, restructure a table or work with complex Markdown. An edit across protected syntax leaves the text unchanged and reveals the source. Retry there. Visual is a writing view. Use **Web Preview** for the actual Quarto layout.
 - **Focus** hides the single toolbar. Restore it with the curved tab at the top or Esc. Enable **More actions → Hide toolbar on scroll** to see the controls when hovering at the top and restore them by scrolling up. The footer shows the save, sharing and recovery state.
 - **More actions** also holds Undo, Redo and Document settings. The settings action returns to the original YAML in Source. Fold the front matter, headings or a fenced chunk with its gutter control.
 - **Ask Codex** beside a selection or in **More actions** opens a preview. Choose a selection, current block, outline or last job. Check the excerpt, heading and any reference locations before granting access. **Prepare chat draft** also grants access when live tools are present. Review the draft before sending it. Shared text can leave the device. Use **Shared → Stop sharing** to end access.
@@ -47,7 +49,7 @@ For a local update, save drafts and stop previews first. Rebuild, repeat `codex 
 
 Codex can reveal an occurrence or a locally matched reference without rendering. Only single-line prose can receive a replacement. Selections and blocks are limited to 1,200 UTF-16 units. Multiline blocks, code, outlines and job summaries are read-only context. The agent sees no raw job log through these tools. An edit or selection change ends the grant.
 
-Keep **Allow value changes** off for wording edits. Review the proposed source and any changed values before accepting. The token check covers a limited vocabulary and cannot verify scientific meaning. Acceptance is one undoable edit. Saving and execution remain in the panel.
+Keep **Allow value changes** off for wording edits. Review the proposed source and any changed values before accepting. The token check covers a limited vocabulary and cannot verify scientific meaning. If a suggestion spans protected markup, choose **Review in Source** and inspect the delimiters before **Accept**. Acceptance is one undoable edit. Saving and execution remain in the panel.
 
 ## Recover an unsaved edit
 

@@ -5,11 +5,15 @@ import type { Span } from "./source.ts";
 const unit =
 	/(?:%|‰|°[CF]|[μµmunpkc]?g|mmHg|[μµmcdk]?m[²³23]?|[μµmd]?L|ms|s|min|h|N|[kM]?Hz|[mμµ]?mol|mEq|[kM]?Pa|IU|U|[kM]?W|[mμµ]?Sv|[mμµ]?Gy|seconds?|minutes?|hours?|days?|weeks?|years?|months?|events?|patients?|subjects?|คน|ปี|วัน)/u;
 const quantity = /[+\-−]?[.,]?\p{N}+(?:[.,:/–-]\p{N}+)*(?:[eE][+-]?\d+)?/u;
+// Internal punctuation is part of a citation. Terminal prose punctuation
+// stays outside the protected range. Keep the Visual and review keys aligned.
+export const bareCitation =
+	/@[\p{L}\p{N}_](?:[\p{L}\p{M}\p{N}_:.#$%&+?~/-]*[\p{L}\p{M}\p{N}_-])?/u;
 const token =
-	/\$\$[^$\n]*\$\$|\$[^$\n]*\$|\[[^\]\n]*@[^\]\n]*?\]|@[\p{L}\p{N}_:./-]*[\p{L}\p{N}_-]|\{#[^}\n]+\}/u;
+	/\$\$[^$\n]*\$\$|\$[^$\n]*\$|\[[^\]\n]*@[^\]\n]*?\]|\{#[^}\n]+\}/u;
 const gap = /[*_]{0,3}[^\S\n]*[*_]{0,3}/;
 const protectedPattern = new RegExp(
-	`${token.source}|${quantity.source}(?:${gap.source}${unit.source}(?:/${unit.source}){0,3}(?![\\p{L}\\p{N}]))?`,
+	`${token.source}|${bareCitation.source}|${quantity.source}(?:${gap.source}${unit.source}(?:/${unit.source}){0,3}(?![\\p{L}\\p{N}]))?`,
 	"gu",
 );
 
@@ -153,7 +157,10 @@ function referenceId(row: string, at: number, id: string): string | undefined {
 // Match complete tags in the original source. A quoted value may span a
 // blank, a heading or a table-like row. A comparison such as p<q. has no
 // complete tag and must not hide the next reference. Keep offsets in UTF-16.
-function tagAt(text: string, from: number) {
+function tagAt(
+	text: string,
+	from: number,
+): { to: number; name?: string } | undefined {
 	const tag =
 		/<(\/?[A-Za-z][\w:-]*)(?:\s+[A-Za-z_:][\w:.-]*(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=\x60<>]+))?)*\s*\/?>/y;
 	tag.lastIndex = from;
@@ -189,10 +196,14 @@ export function* inlineReferences(
 	if (/^ {0,3}\[.+\]:/.test(row)) return;
 	const tokens =
 		/\\begin\{|\\\[|\\.|\x60+|\$\$?|<!--|<|\]\(|\{\{<|(?:[a-zA-Z][a-zA-Z0-9+.-]{0,19}:\/\/|www\.)\S+|@((?:fig|tbl|sec|eq|lst|thm|lem|cor|prp|cnj|def|exm|exr|sol|rem|nte|tip|wrn|imp|cau)-[\p{L}\p{N}_:.-]*[\p{L}\p{N}_-])(?![\p{L}\p{N}\p{M}_:/-])/gu;
+	const citationAt = new RegExp(bareCitation.source, "uy");
 	tokens.lastIndex = afterTag(text, start) - start;
 	for (let m = tokens.exec(row); m; m = tokens.exec(row)) {
 		const [token, id] = m;
 		if (id) {
+			// A longer citation key must never reveal a shorter local label.
+			citationAt.lastIndex = m.index;
+			if (citationAt.exec(row)?.[0] !== token) continue;
 			const key = referenceId(row, m.index, id);
 			if (key) yield { id: key, from: m.index, to: m.index + key.length + 1 };
 		} else if (token.startsWith("\x60") || token === "$") {
@@ -265,6 +276,14 @@ class ProseContext {
 	private math?: Endpoint;
 	private code?: Endpoint;
 	private div = 0;
+	private readonly htmlBlocks?: Map<number, number>;
+	private readonly openings = new Map<
+		string,
+		{ strict: number[]; withIndent: number[] }
+	>();
+	constructor(htmlBlocks?: Map<number, number>) {
+		this.htmlBlocks = htmlBlocks;
+	}
 
 	protectedAt(line: number): boolean {
 		return !!(
@@ -293,7 +312,7 @@ class ProseContext {
 		if (!row.trim() && !this.display) this.endParagraph();
 		const input = row.replace(/[A-Z]/g, (c) => c.toLowerCase());
 		const tokens =
-			/<!--|<(script|style|pre|textarea|code)(?=[\s/>]|$)|\\begin\{([^{}]+)\}|\\\[|\\.|\x60+|\$\$?|</g;
+			/<!--|\{\{<|<(script|style|pre|textarea|code)(?=[\s/>]|$)|\\begin\{([^{}]+)\}|\\\[|\\.|\x60+|\$\$?|</g;
 		tokens.lastIndex = Math.max(0, this.tagEnd - offset);
 		while (tokens.lastIndex < input.length) {
 			if (this.raw) {
@@ -340,16 +359,57 @@ class ProseContext {
 				this.source ??= rows.join("\n");
 				const tag = tagAt(this.source, offset + match.index);
 				if (tag) {
+					if (!html && tag.name && this.source[tag.to - 2] !== "/")
+						this.tag(tag.name, i);
 					this.tagEnd = tag.to;
 					tokens.lastIndex = this.tagEnd - offset;
 				}
 			}
 			if (token === "<!--") this.raw = "-->";
+			else if (token === "{{<") this.raw = ">}}";
 			else if (html) this.raw = `</${html}>`;
 			else if (tex) this.raw = `\\end{${tex}}`;
 			else if (token === "\\[") this.raw = "\\]";
 			else if (token === "$$") this.display = !this.display;
 		}
+	}
+	// An indented closer can end a paragraph or illustrate a tag in a
+	// code block. Keep both interpretations so an example cannot consume
+	// the real closer. Examples never open a container in following prose.
+	indented(row: string, i: number): void {
+		if (!this.htmlBlocks || !this.openings.size) return;
+		for (const match of row.matchAll(/<\/([A-Za-z][\w:-]*)\s*>/g)) {
+			const name = match[1]?.toLowerCase();
+			if (name) this.close(name, i, true);
+		}
+	}
+	// Only this scanner knows whether a tag is in a comment, a quoted
+	// attribute, an equation, a code span or a raw script. Match containers
+	// here so a literal closing tag cannot expose a protected paragraph.
+	private tag(name: string, i: number): void {
+		if (!this.htmlBlocks) return;
+		if (name.startsWith("/")) {
+			this.close(name.slice(1), i, false);
+		} else {
+			const positions = this.openings.get(name) ?? {
+				strict: [],
+				withIndent: [],
+			};
+			positions.strict.push(i);
+			positions.withIndent.push(i);
+			this.openings.set(name, positions);
+		}
+	}
+	private close(name: string, i: number, indented: boolean): void {
+		const positions = this.openings.get(name);
+		if (!positions || !this.htmlBlocks) return;
+		// Protect the widest possible span. Matching every indented closer
+		// removes as many inner tags as possible. Once that stack empties,
+		// an earlier example may have left even the oldest opener live.
+		const from = positions.withIndent.pop() ?? positions.strict[0];
+		if (!indented) positions.strict.pop();
+		if (from !== undefined && from < i)
+			this.htmlBlocks.set(from, Math.max(this.htmlBlocks.get(from) ?? 0, i));
 	}
 }
 
@@ -414,6 +474,7 @@ function* classify(
 			continue;
 		}
 		if (/^(?: {4}| {0,3}\t)/.test(row) && !context.protectedAt(i)) {
+			context.indented(row, i);
 			yield "boundary";
 			continue;
 		}
@@ -501,12 +562,17 @@ function markTables(rows: string[], kinds: RowKind[]): void {
 
 // Check both price interpretations so a literal dollar cannot conceal a
 // protected range. A second pass is unnecessary in most articles.
-export function* rowKinds(rows: string[]): Generator<RowKind> {
+export function* rowKinds(
+	rows: string[],
+	htmlBlocks?: Map<number, number>,
+): Generator<RowKind> {
 	const alternate = rows.some((row) => /\$[+\-−]?[.,]?\p{N}/u.test(row))
-		? classify(rows, true)
+		? classify(rows, true, new ProseContext(htmlBlocks))
 		: undefined;
-	const kinds = Array.from(classify(rows, false), (kind) =>
-		alternate && alternate.next().value !== kind ? ("opaque" as const) : kind,
+	const kinds = Array.from(
+		classify(rows, false, new ProseContext(htmlBlocks)),
+		(kind) =>
+			alternate && alternate.next().value !== kind ? ("opaque" as const) : kind,
 	);
 	markTables(rows, kinds);
 	for (const [i, kind] of kinds.entries()) {

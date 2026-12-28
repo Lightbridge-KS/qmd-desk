@@ -184,12 +184,14 @@ Use one CodeMirror 6 document, source-range index and undo history. In Visual, a
 
 | Construct | Visual behavior |
 | --- | --- |
-| Headings, emphasis, links, lists | Edit in place. Preserve hidden heading IDs. Reveal delimiters when editing would cross them. |
+| Headings, emphasis, links, lists | Edit prose, including a simple link label. Preserve the link destination and hidden heading IDs. Use **Aa** for a paragraph or heading levels 1–3. Use Source for nested styles, link addresses or removing a heading ID. |
 | Citations, cross-references, math | Keep tokens intact. Typeset math locally. Click to edit the exact source. |
-| Simple pipe tables | Edit a cell. Preserve pipes, alignment markers and neighboring cells. Switch to Source for structural edits. |
+| Simple pipe tables | Choose a cell. Edit **Cell text**, then **Apply** or **Cancel**. Require outer pipes, a header, a delimiter row and at least one data row. Support up to 200 source lines and 24 columns of nonempty plain text. Preserve pipes, padding, alignment markers and neighboring cells. Use Source for rich cells and structural edits. |
 | YAML front matter | Start Visual at the manuscript body. **Document settings** opens the original YAML in Source with highlighting and folding. Preserve comments and options. |
 | R and Python chunks | Highlight and fold source. Preserve comments, options and fence length. |
 | Raw HTML, shortcodes, nested divs or uncertain parses | Show escaped source with **Edit in Source**. Block edits spanning hidden structure. |
+
+If a direct change would cross a protected span, cancel it and show Source. A pending rewrite that crosses a hidden marker shows **Review in Source**. This moves to the original markup without applying the proposal. Choose **Accept** after reviewing the source or **Reject** to clear it.
 
 **Source fidelity (amended) · [D2](../structure/01-codebase-blueprint.md#d2-source-fidelity).** Map selection, scroll and undo through source positions. Preserve the UTF-8 byte order mark, original line endings and final newline state across edits and undo. Check protected ranges even for programmatic edits. Leave unsupported encodings untouched. Wait for input composition to finish before switching modes or capturing a target.
 

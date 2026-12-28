@@ -60,6 +60,7 @@ export type Proposal = Request & {
 	before: string;
 	beforeValues: string[];
 	afterValues: string[];
+	needsSourceReview: boolean;
 };
 
 // Keep the original ordering and multiplicity in the value diff.
@@ -282,6 +283,10 @@ export class Review {
 			before: t.source,
 			beforeValues: values(t.source),
 			afterValues: values(request.replacement),
+			// The first reveal can itself switch views. Remember this requirement
+			// on the proposal before performing any navigation.
+			needsSourceReview:
+				this.buffer.canReplace?.(t, request.replacement) === false,
 		};
 		if (!old) this.buffer.reveal(t);
 		this.proposal = proposal;
@@ -294,6 +299,24 @@ export class Review {
 		};
 	}
 
+	onViewChange(): void {
+		const p = this.proposal;
+		const span = this.grant?.passage;
+		if (p && span && this.buffer.canReplace?.(span, p.replacement) === false)
+			p.needsSourceReview = true;
+	}
+	// Only the author-facing Review in Source action calls this method.
+	// A live tool can navigate to a different target but cannot confirm it.
+	reviewSource(id: string): boolean {
+		const p = this.proposal;
+		if (!p || p.id !== id || this.buffer.composing()) return false;
+		const t = this.valid(p.target, p.revision);
+		if (!t || this.buffer.canReplace?.(t, p.replacement) === false)
+			return false;
+		this.buffer.reveal(t);
+		p.needsSourceReview = false;
+		return true;
+	}
 	accept(id: string) {
 		if (this.buffer.composing()) return "BUSY";
 		const p = this.proposal;
@@ -306,6 +329,11 @@ export class Review {
 			t.allowValueChanges,
 		);
 		if (error) return error;
+		if (
+			p.needsSourceReview ||
+			this.buffer.canReplace?.(t, p.replacement) === false
+		)
+			return "UNSAFE_RANGE";
 		this.revoke();
 		this.buffer.replace(t, p.replacement);
 		return "ACCEPTED";
