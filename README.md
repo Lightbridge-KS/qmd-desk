@@ -1,9 +1,3 @@
----
-summary: "Build, try and remove the local QMD Desk editor for Codex Desktop."
-read_when:
-  - "Installing QMD Desk or checking the current feature boundary."
----
-
 # QMD Desk
 
 Edit a local Quarto article in the file panel beside a Codex conversation. Share a passage, outline or output summary with Codex. Choose when to run Quarto and which output to produce.
