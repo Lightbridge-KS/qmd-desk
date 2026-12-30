@@ -112,7 +112,7 @@ After isolated installation tests, a temporary signed-in installation was author
 - [x] Adopt the [single-row layout](../design/01-surface-architecture.md#compact-layout) and [Focus and scroll behavior](../design/01-surface-architecture.md#focus-mode-and-scroll-behavior) as the design baseline on 28 December 2026.
 - [x] Verify syntax highlighting in Markdown, YAML, R and Python. Add source folding and navigation to the original document settings.
 - [x] Replace the two header rows in the packaged editor. Keep the primary actions on one row, move secondary actions into **More actions** and offer **Ask Codex** at the selection. Keep save and sharing status visible.
-- [x] Implement manual Focus, the centered pull tab and optional scroll hiding in both views. Verify hover and menu dismissal, keyboard and touch restoration, reduced motion and narrow panels.
+- [x] Implement manual Focus, the centered pull tab and scroll hiding enabled by default in both views. Verify hover and menu dismissal, keyboard and touch restoration, reduced motion and narrow panels.
 - [x] Add packaged editor tests with an unsaved edit. Check the reading position, selection, revision and undo across toolbar changes. Verify that conflicts, suggestions and running jobs remain actionable.
 - [ ] Repeat in an installed Desktop tab at sidebar and full width. Check the top edge, keyboard routing and overlap with host controls.
 

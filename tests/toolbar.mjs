@@ -93,7 +93,7 @@ test("one row at desktop and sidebar widths in both modes", async (t) => {
 	await click("Undo");
 	assert.equal((await tool("qmd_context", { scope: "status" })).dirty, false);
 });
-test("only deliberate scrolling hides the toolbar, peeking floats across menus", async (t) => {
+test("scroll hiding starts enabled, supports temporary menus and can be turned off", async (t) => {
 	const tab = await mount(t, { source: article });
 	const { page, frame, editor, click, button, tool } = tab;
 	await editor.focus();
@@ -102,11 +102,11 @@ test("only deliberate scrolling hides the toolbar, peeking floats across menus",
 	const status = await tool("qmd_context", { scope: "status" });
 	const scroller = frame.locator(".cm-scroller");
 	const top = () => scroller.evaluate((e) => e.scrollTop);
-	await scroll(tab, 125);
-	await page.waitForTimeout(240);
-	assert(await button("Hide toolbar").isVisible());
 	await click("More actions");
-	await click("Hide toolbar on scroll");
+	const auto = button("Hide toolbar on scroll");
+	assert.equal(await auto.getAttribute("aria-pressed"), "true");
+	await page.keyboard.press("Escape");
+	await editor.focus();
 	await scroll(tab, 18);
 	await page.waitForTimeout(200);
 	assert(await button("Hide toolbar").isVisible());
@@ -160,6 +160,11 @@ test("only deliberate scrolling hides the toolbar, peeking floats across menus",
 	await scroll(tab, 140);
 	await page.waitForTimeout(230);
 	assert(await button("Hide toolbar").isVisible());
+	await click("More actions");
+	assert.equal(await auto.getAttribute("aria-pressed"), "false");
+	await auto.click();
+	await scroll(tab, 125);
+	await layout(frame, "scroll");
 	assert.deepEqual(await tool("qmd_context", { scope: "status" }), status);
 });
 test("manual Focus and pull tab support touch, keyboard and a narrow drawer", async (t) => {
@@ -346,8 +351,6 @@ test("a selection keeps its keyboard actions, review and conflict controls in Fo
 test("selection and programmatic navigation do not count as reading scroll", async (t) => {
 	const tab = await mount(t, { source: article });
 	const { frame, page, editor, button, click, select, tool } = tab;
-	await click("More actions");
-	await click("Hide toolbar on scroll");
 	await select();
 	await click("Ask Codex");
 	await click("Share selection");
@@ -402,8 +405,6 @@ test("the format menu stays open across the top edge in Visual and dismisses wit
 	await page.keyboard.press("ArrowDown");
 	assert(await format.evaluate((n) => n === document.activeElement));
 	await page.keyboard.press("Escape");
-	await click("More actions");
-	await click("Hide toolbar on scroll");
 	await editor.focus();
 	await scroll(tab, 265);
 	await layout(frame, "scroll");
@@ -448,8 +449,6 @@ test("the pull tab stays a safe target over a narrow drawer and through pointer 
 	assert(await frame.getByRole("navigation").isVisible());
 	await click("Show toolbar");
 	await page.keyboard.press("Escape");
-	await click("More actions");
-	await click("Hide toolbar on scroll");
 	await editor.focus();
 	await page.keyboard.insertText("draft");
 	await scroll(tab, 225);

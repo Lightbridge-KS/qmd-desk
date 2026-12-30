@@ -11,7 +11,7 @@ export class Toolbar {
 	private readonly tools = el("selectionTools");
 	private anchor?: HTMLButtonElement;
 	private layout: Layout = "pinned";
-	private auto = false;
+	private auto = true;
 	private dragging = false;
 	private keyboard = false;
 	private activity = 0;

@@ -24,7 +24,7 @@ The [first implementation test](#first-implementation-test) combines file handli
 | Inspect a label or chunk | **Source** | Highlighted Quarto with line numbers |
 | Revise a paragraph | **Visual** | Formatted text at the same location |
 | Write in Focus mode | Choose **Hide toolbar** (up chevron) | Restore with the top-center pull tab or `Esc` |
-| Read with automatic hiding | **More actions** → **Hide toolbar on scroll** | Scroll down to hide, hover at the top to see controls, scroll up to restore |
+| Read with automatic hiding | Open a file in Source or Visual | Scroll down to hide, hover at the top to see controls, scroll up to restore |
 | Shorten a sentence | Select → **Ask Codex** → send the draft | Review a proposed change in context |
 | Keep the change | **Accept** → **Save** | One undoable edit, then a version-checked write |
 | Produce a Word file | **Render ▾** → **Word · journal-docx** | Configured Word output and a link to the file |
@@ -161,11 +161,11 @@ With unsaved changes, offer **Save & Render** or **Cancel**. Start only if that 
 
 ### Focus mode and scroll behavior
 
-Focus is a deliberate choice to keep the toolbar out of the way. Automatic hiding is optional and allows a quick look at the controls while reading. Both work in Source and Visual.
+Focus is a deliberate choice to keep the toolbar out of the way. Each new tab starts with **Hide toolbar on scroll** enabled. Both work in Source and Visual.
 
 | State | How it starts | What happens next |
 | --- | --- | --- |
-| Visible | Open a file or restore the toolbar | The row stays in place during scrolling unless **More actions → Hide toolbar on scroll** is on. |
+| Visible | Open a file or restore the toolbar | Scroll down to hide the row. Turn off **More actions → Hide toolbar on scroll** to keep it visible while scrolling. |
 | Manual Focus | Choose **Hide toolbar** or, in a narrow panel, **More actions → Hide toolbar now** | Scrolling leaves the toolbar hidden. Hover highlights only the pull tab. Focus takes priority even when automatic hiding is on. |
 | Hidden by scrolling | With automatic hiding on, scroll the manuscript down 56 px | Scroll up 24 px or return to the start to restore the row. Hover at the top for temporary access. |
 | Temporarily visible | After scrolling hides the row, hover along the editor’s top 14 px for 100 ms, outside the pull tab | Slide the toolbar over the text without moving the page or caret. Keep it open across the row and its menus. Retract 180 ms after the pointer leaves both. Returning cancels dismissal. Turning off automatic hiding pins the row. |
@@ -274,4 +274,4 @@ If WebMCP is unavailable, retain the editor and offer explicit excerpt sharing. 
 
 ### Compact layout acceptance
 
-In both sidebar and full view, leave an edit unsaved and enter Focus. Hover at the top, then restore the toolbar with the pull tab. Enable **Hide toolbar on scroll**, scroll down and hover again. Only the second hover should reveal the toolbar. Open the format menu. The toolbar should stay visible as the pointer enters the menu and retract when it returns to the text. The passage and caret should stay in place. Record the result in the [M1 checklist](../progress/overview-qmd-desk.md#m1-compact-layout-and-focus-mode).
+In both sidebar and full view, leave an edit unsaved and enter Focus. Hover at the top, then restore the toolbar with the pull tab. With the default settings, scroll down and hover again. Only the second hover should reveal the toolbar. Open the format menu. The toolbar should stay visible as the pointer enters the menu and retract when it returns to the text. The passage and caret should stay in place. Record the result in the [M1 checklist](../progress/overview-qmd-desk.md#m1-compact-layout-and-focus-mode).
